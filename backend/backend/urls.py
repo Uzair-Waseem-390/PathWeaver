@@ -11,5 +11,6 @@ def root(request):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', root, name="root"),
-    path('api/auth/', include('user.urls'))
+    path('api/auth/', include('user.urls')),
+    path('api/resumes/', include('resume.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
