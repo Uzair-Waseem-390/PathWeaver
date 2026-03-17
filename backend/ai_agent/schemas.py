@@ -36,3 +36,43 @@ class ResumeData(BaseModel):
     certifications: List[str] = Field(default_factory=list, description="Professional certifications")
     languages: List[str] = Field(default_factory=list, description="Languages known")
     projects: List[dict] = Field(default_factory=list, description="Notable projects")
+
+
+
+
+class JobAnalysisResult(BaseModel):
+    """
+    Structured output from the Job Analyzer Agent.
+ 
+    Agent ONLY recommends improvements in three areas:
+      - skills (skill_recommendations)
+      - professional_summary (summary_recommendations)
+      - languages (language_recommendations)
+    """
+ 
+    match_score: float = Field(
+        ...,
+        ge=0,
+        le=100,
+        description="Match score percentage (0-100)",
+    )
+    missing_skills: List[str] = Field(
+        default_factory=list,
+        description="Skills required by the job but absent from the resume",
+    )
+    matching_skills: List[str] = Field(
+        default_factory=list,
+        description="Skills present in both the job requirements and the resume",
+    )
+    skill_recommendations: List[str] = Field(
+        default_factory=list,
+        description="Specific skills the candidate should add or improve",
+    )
+    summary_recommendations: str = Field(
+        "",
+        description="How to rewrite the professional summary to better target this job",
+    )
+    language_recommendations: List[str] = Field(
+        default_factory=list,
+        description="Programming languages or frameworks to add/improve",
+    )

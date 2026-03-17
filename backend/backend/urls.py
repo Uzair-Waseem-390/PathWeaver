@@ -13,4 +13,5 @@ urlpatterns = [
     path('', root, name="root"),
     path('api/auth/', include('user.urls')),
     path('api/resumes/', include('resume.urls')),
+    path('api/jobs/', include('jobs.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

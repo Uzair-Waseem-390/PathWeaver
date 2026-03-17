@@ -169,6 +169,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 
 # celery
+# celery -A backend worker -l info
 CELERY_BROKER_URL = 'redis://localhost:6379/0'
 CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'  # Add this line to store results
 CELERY_WORKER_POOL = "solo"
