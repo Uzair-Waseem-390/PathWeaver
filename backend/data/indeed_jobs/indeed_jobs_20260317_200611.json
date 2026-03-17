@@ -1,0 +1,19 @@
+{
+  "source": "indeed.com",
+  "scraped_at": "2026-03-17T15:06:11.331177+00:00",
+  "filters": {
+    "interests": [
+      "backend",
+      "django",
+      "fastapi"
+    ],
+    "locations": [
+      "remote",
+      "onsite"
+    ],
+    "city": "Faisalabad",
+    "country": "Pakistan"
+  },
+  "total": 0,
+  "jobs": []
+}
