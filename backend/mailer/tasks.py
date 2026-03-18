@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────────────────────────────
 
 @shared_task(bind=True, name="mailer.build_resume")
-def build_resume_task(self, analysis_id: int):
+def build_resume_task(self, analysis_id: int, template_id: int = None):
     """
     Build a PDF resume for the given JobAnalysis.
 
@@ -83,7 +83,15 @@ def build_resume_task(self, analysis_id: int):
         return {"error": "Resume data missing."}
 
     # ── Resolve template ────────────────────────────────────────────
-    template_obj = _get_user_template(user)
+    # Use explicitly requested template, otherwise fall back to user preference
+    if template_id:
+        try:
+            from mailer.models import ResumeTemplate as RT
+            template_obj = RT.objects.get(pk=template_id)
+        except Exception:
+            template_obj = _get_user_template(user)
+    else:
+        template_obj = _get_user_template(user)
     built_resume.template = template_obj
     built_resume.save(update_fields=["template"])
 
@@ -250,19 +258,17 @@ def send_job_mail_task(self, built_resume_id: int):
 # ─────────────────────────────────────────────────────────────────
 
 def _get_user_template(user):
-    """Return the best template for this user."""
-    # Prefer user's own custom template
-    custom = (
-        ResumeTemplate.objects.filter(owner=user, is_active=True)
-        .order_by("-updated_at")
-        .first()
+    """Return the user's preferred template via UserTemplatePreference.
+    Falls back to cv2 builtin if no preference saved.
+    """
+    from mailer.selectors import ResumeTemplateSelector
+    preferred = ResumeTemplateSelector.get_user_preferred(user)
+    if preferred:
+        return preferred
+    return (
+        ResumeTemplate.objects.filter(template_type="builtin", is_active=True, slug="cv2").first()
+        or ResumeTemplate.objects.filter(template_type="builtin", is_active=True).first()
     )
-    if custom:
-        return custom
-    # Fall back to first active builtin
-    return ResumeTemplate.objects.filter(
-        template_type="builtin", is_active=True
-    ).first()
 
 
 def _mark_failed(built_resume, reason: str):

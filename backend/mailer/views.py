@@ -1,45 +1,46 @@
 """
 mailer/views.py
 
-All endpoints:
+Templates:
+  GET    /api/mailer/templates/                    list all (builtin + user custom)
+  POST   /api/mailer/templates/                    create custom template
+  GET    /api/mailer/templates/<pk>/               retrieve one
+  PUT    /api/mailer/templates/<pk>/               update custom template (own only)
+  DELETE /api/mailer/templates/<pk>/               delete custom template (own only)
+  POST   /api/mailer/templates/<pk>/activate/      set as MY preferred template
+  GET    /api/mailer/templates/my-preference/      get current preferred template
 
-  Templates:
-    GET    /api/mailer/templates/              — list builtin + user's custom
-    POST   /api/mailer/templates/              — create custom template
-    GET    /api/mailer/templates/<pk>/         — retrieve one
-    PUT    /api/mailer/templates/<pk>/         — update custom template
-    DELETE /api/mailer/templates/<pk>/         — delete custom template
-    POST   /api/mailer/templates/<pk>/activate/ — set as preferred template
+Built Resumes:
+  GET    /api/mailer/built-resumes/                list all built resumes
+  GET    /api/mailer/built-resumes/<pk>/           detail
+  GET    /api/mailer/built-resumes/<pk>/download/  stream PDF
+  POST   /api/mailer/built-resumes/<pk>/resend/    resend email for this resume
 
-  Built Resumes:
-    GET    /api/mailer/built-resumes/          — list user's built resumes
-    GET    /api/mailer/built-resumes/<pk>/     — detail
-    GET    /api/mailer/built-resumes/<pk>/download/ — stream PDF file
-    POST   /api/mailer/built-resumes/<pk>/resend/   — resend email
+Manual Triggers (user presses a button):
+  POST   /api/mailer/trigger-build/<analysis_id>/  build resume for a specific analysis
+  POST   /api/mailer/trigger-build-latest/         build resume for the latest high-score analysis
+  POST   /api/mailer/trigger-mail/<built_resume_id>/ send mail for a specific built resume
+  POST   /api/mailer/trigger-mail-latest/          send mail for the latest unsent built resume
 
-  Manual Triggers:
-    POST   /api/mailer/trigger-build/<analysis_id>/  — manually build resume
-    POST   /api/mailer/trigger-mail/<built_resume_id>/ — manually send email
+Task Status:
+  GET    /api/mailer/task-status/<task_id>/        poll Celery task
 
-  Task Status:
-    GET    /api/mailer/task-status/<task_id>/  — poll Celery task
-
-  Mail Logs:
-    GET    /api/mailer/mail-logs/              — list user's mail history
+Mail Logs:
+  GET    /api/mailer/mail-logs/                    full email history
 """
 
 import logging
-import mimetypes
 import os
 
 from celery.result import AsyncResult
-from django.http import FileResponse, Http404
+from django.http import FileResponse
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import BuiltResume, MailLog, ResumeTemplate
+from .models import BuiltResume, MailLog, ResumeTemplate, UserTemplatePreference
+from .selectors import BuiltResumeSelector, MailLogSelector, ResumeTemplateSelector
 from .serializers import (
     BuiltResumeSerializer,
     MailLogSerializer,
@@ -57,23 +58,25 @@ logger = logging.getLogger(__name__)
 
 class ResumeTemplateListCreateView(APIView):
     """
-    GET  /api/mailer/templates/ — list all builtin + user's own custom templates
-    POST /api/mailer/templates/ — create a new custom template
+    GET  — list all builtin templates + user's own custom templates
+    POST — create a new custom template (html_content stored in DB)
     """
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        # Built-in templates visible to everyone
-        builtin = ResumeTemplate.objects.filter(template_type="builtin", is_active=True)
-        # User's own custom templates
-        custom  = ResumeTemplate.objects.filter(owner=request.user, template_type="custom")
-        qs = (builtin | custom).distinct().order_by("template_type", "name")
-        return Response(ResumeTemplateSerializer(qs, many=True, context={"request": request}).data)
+        qs = ResumeTemplateSelector.get_available_for_user(request.user)
+        # Mark which one is currently preferred by this user
+        preferred = ResumeTemplateSelector.get_user_preferred(request.user)
+        data = ResumeTemplateSerializer(qs, many=True, context={"request": request}).data
+        # Inject preferred flag
+        preferred_id = preferred.pk if preferred else None
+        for item in data:
+            item["is_preferred"] = (item["id"] == preferred_id)
+        return Response({"count": len(data), "results": data})
 
     def post(self, request):
         serializer = ResumeTemplateCreateSerializer(
-            data=request.data,
-            context={"request": request},
+            data=request.data, context={"request": request}
         )
         if serializer.is_valid():
             template = serializer.save()
@@ -86,44 +89,68 @@ class ResumeTemplateListCreateView(APIView):
 
 class ResumeTemplateDetailView(APIView):
     """
-    GET    /api/mailer/templates/<pk>/  — retrieve
-    PUT    /api/mailer/templates/<pk>/  — update (custom templates only)
-    DELETE /api/mailer/templates/<pk>/  — delete (custom templates only)
+    GET    — retrieve
+    PUT    — update name / description / html_content / is_active (own custom only)
+    DELETE — delete (own custom only)
     """
     permission_classes = [IsAuthenticated]
 
-    def _get_template(self, pk, user, require_ownership=False):
+    def _get(self, pk):
         try:
-            tmpl = ResumeTemplate.objects.get(pk=pk)
+            return ResumeTemplate.objects.get(pk=pk), None
         except ResumeTemplate.DoesNotExist:
-            return None, Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
-        if require_ownership and tmpl.owner != user:
-            return None, Response(
+            return None, Response({"detail": "Template not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    def _check_owner(self, tmpl, user):
+        if tmpl.template_type == "builtin":
+            return Response(
+                {"detail": "Built-in templates cannot be modified."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if tmpl.owner != user:
+            return Response(
                 {"detail": "You can only edit your own templates."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        return tmpl, None
+        return None
 
     def get(self, request, pk):
-        tmpl, err = self._get_template(pk, request.user)
+        tmpl, err = self._get(pk)
         if err:
             return err
-        return Response(ResumeTemplateSerializer(tmpl, context={"request": request}).data)
+        data = ResumeTemplateSerializer(tmpl, context={"request": request}).data
+        preferred = ResumeTemplateSelector.get_user_preferred(request.user)
+        data["is_preferred"] = (preferred and preferred.pk == tmpl.pk)
+        return Response(data)
 
     def put(self, request, pk):
-        tmpl, err = self._get_template(pk, request.user, require_ownership=True)
+        tmpl, err = self._get(pk)
         if err:
             return err
-        allowed = {k: v for k, v in request.data.items() if k in ("name", "description", "html_content", "is_active")}
-        for field, value in allowed.items():
-            setattr(tmpl, field, value)
+        err = self._check_owner(tmpl, request.user)
+        if err:
+            return err
+        EDITABLE = ("name", "description", "html_content", "is_active")
+        for field in EDITABLE:
+            if field in request.data:
+                setattr(tmpl, field, request.data[field])
         tmpl.save()
         return Response(ResumeTemplateSerializer(tmpl, context={"request": request}).data)
 
     def delete(self, request, pk):
-        tmpl, err = self._get_template(pk, request.user, require_ownership=True)
+        tmpl, err = self._get(pk)
         if err:
             return err
+        err = self._check_owner(tmpl, request.user)
+        if err:
+            return err
+        # If this was the preferred template, clear the preference
+        try:
+            pref = UserTemplatePreference.objects.get(user=request.user, template=tmpl)
+            pref.template = None
+            pref.save()
+        except UserTemplatePreference.DoesNotExist:
+            pass
         tmpl.delete()
         return Response({"detail": "Template deleted."}, status=status.HTTP_204_NO_CONTENT)
 
@@ -131,8 +158,8 @@ class ResumeTemplateDetailView(APIView):
 class ActivateTemplateView(APIView):
     """
     POST /api/mailer/templates/<pk>/activate/
-    Sets this template as the user's preferred one.
-    Deactivates all other custom templates for this user.
+    Sets the chosen template (builtin OR custom) as the user's preferred one.
+    Stored in UserTemplatePreference — one row per user.
     """
     permission_classes = [IsAuthenticated]
 
@@ -140,19 +167,48 @@ class ActivateTemplateView(APIView):
         try:
             tmpl = ResumeTemplate.objects.get(pk=pk)
         except ResumeTemplate.DoesNotExist:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Template not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # Deactivate all user's custom templates
-        ResumeTemplate.objects.filter(owner=request.user, template_type="custom").update(is_active=False)
+        if not tmpl.is_active:
+            return Response(
+                {"detail": "This template is inactive and cannot be selected."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        # Activate chosen template
-        if tmpl.template_type == "custom" and tmpl.owner == request.user:
-            tmpl.is_active = True
-            tmpl.save(update_fields=["is_active"])
+        # For custom templates, user must own it
+        if tmpl.template_type == "custom" and tmpl.owner != request.user:
+            return Response(
+                {"detail": "You can only activate your own custom templates."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
+        # Save preference
+        ResumeTemplateSelector.set_user_preferred(request.user, tmpl)
+
+        data = ResumeTemplateSerializer(tmpl, context={"request": request}).data
+        data["is_preferred"] = True
         return Response({
-            "detail": f"Template '{tmpl.name}' is now your active template.",
-            "template": ResumeTemplateSerializer(tmpl, context={"request": request}).data,
+            "detail": f"✅ '{tmpl.name}' is now your active template.",
+            "template": data,
+        })
+
+
+class MyTemplatePreferenceView(APIView):
+    """
+    GET /api/mailer/templates/my-preference/
+    Returns the user's currently preferred template (or the default).
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        preferred = ResumeTemplateSelector.get_user_preferred(request.user)
+        if preferred:
+            data = ResumeTemplateSerializer(preferred, context={"request": request}).data
+            data["is_preferred"] = True
+            return Response({"preferred_template": data})
+        return Response({
+            "preferred_template": None,
+            "detail": "No template preference set. Default (cv2) will be used.",
         })
 
 
@@ -161,15 +217,11 @@ class ActivateTemplateView(APIView):
 # ─────────────────────────────────────────────────────────────────
 
 class BuiltResumeListView(APIView):
-    """GET /api/mailer/built-resumes/ — list all built resumes for the user."""
+    """GET /api/mailer/built-resumes/ — all built resumes for the logged-in user."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        qs = (
-            BuiltResume.objects.filter(user=request.user)
-            .select_related("job_analysis__joinrise_job", "job_analysis__wwr_job", "template")
-            .order_by("-created_at")
-        )
+        qs = BuiltResumeSelector.get_for_user(request.user)
         return Response({
             "count":   qs.count(),
             "results": BuiltResumeSerializer(qs, many=True, context={"request": request}).data,
@@ -177,7 +229,7 @@ class BuiltResumeListView(APIView):
 
 
 class BuiltResumeDetailView(APIView):
-    """GET /api/mailer/built-resumes/<pk>/ — detail view."""
+    """GET /api/mailer/built-resumes/<pk>/ — single built resume detail."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -191,7 +243,7 @@ class BuiltResumeDetailView(APIView):
 
 
 class BuiltResumeDownloadView(APIView):
-    """GET /api/mailer/built-resumes/<pk>/download/ — stream the PDF file."""
+    """GET /api/mailer/built-resumes/<pk>/download/ — stream the PDF."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -207,10 +259,7 @@ class BuiltResumeDownloadView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        response = FileResponse(
-            open(abs_path, "rb"),
-            content_type="application/pdf",
-        )
+        response = FileResponse(open(abs_path, "rb"), content_type="application/pdf")
         response["Content-Disposition"] = (
             f'attachment; filename="{br.file_name or "resume.pdf"}"'
         )
@@ -218,7 +267,7 @@ class BuiltResumeDownloadView(APIView):
 
 
 class ResendEmailView(APIView):
-    """POST /api/mailer/built-resumes/<pk>/resend/ — resend the job notification email."""
+    """POST /api/mailer/built-resumes/<pk>/resend/ — resend email for a specific resume."""
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
@@ -229,7 +278,7 @@ class ResendEmailView(APIView):
 
         if br.status != "completed":
             return Response(
-                {"detail": "Resume is not built yet. Cannot send email."},
+                {"detail": "Resume build is not completed yet."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -237,7 +286,7 @@ class ResendEmailView(APIView):
         return Response(
             {
                 "message": "✅ Email resend task started.",
-                "task_id": task.id,
+                "task_id":    task.id,
                 "status_url": f"/api/mailer/task-status/{task.id}/",
             },
             status=status.HTTP_202_ACCEPTED,
@@ -251,7 +300,8 @@ class ResendEmailView(APIView):
 class ManualBuildResumeView(APIView):
     """
     POST /api/mailer/trigger-build/<analysis_id>/
-    Manually trigger a resume build for a specific JobAnalysis.
+    Build resume for a specific JobAnalysis by ID.
+    Optional body: { "template_id": <pk> }  to override the preferred template.
     """
     permission_classes = [IsAuthenticated]
 
@@ -262,14 +312,94 @@ class ManualBuildResumeView(APIView):
         except JobAnalysis.DoesNotExist:
             return Response({"detail": "Analysis not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        task = build_resume_task.apply_async(args=[analysis.pk], countdown=1)
-        logger.info(f"Manual build triggered by {request.user.email}: analysis={analysis_id} task={task.id}")
+        # Optional template override
+        template_id = request.data.get("template_id")
+        if template_id:
+            try:
+                tmpl = ResumeTemplate.objects.get(pk=template_id)
+                # Validate access: builtin = open to all; custom = must own it
+                if tmpl.template_type == "custom" and tmpl.owner != request.user:
+                    return Response(
+                        {"detail": "You can only use your own custom templates."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                # Pass template_id as extra kwarg to the task
+                task = build_resume_task.apply_async(
+                    args=[analysis.pk], kwargs={"template_id": tmpl.pk}, countdown=1
+                )
+            except ResumeTemplate.DoesNotExist:
+                return Response({"detail": "Template not found."}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            task = build_resume_task.apply_async(args=[analysis.pk], countdown=1)
 
+        logger.info(
+            f"Manual build by {request.user.email}: "
+            f"analysis={analysis_id} task={task.id}"
+        )
         return Response(
             {
-                "message": "✅ Resume build started in the background.",
-                "task_id": task.id,
+                "message":    "✅ Resume build started in the background.",
+                "task_id":    task.id,
                 "status_url": f"/api/mailer/task-status/{task.id}/",
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class ManualBuildLatestView(APIView):
+    """
+    POST /api/mailer/trigger-build-latest/
+    Build resume for the user's latest high-score (≥80%) unbuilt analysis.
+    No need to know an analysis_id — just press the button.
+    Optional body: { "template_id": <pk> }
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from jobs.models import JobAnalysis
+
+        # Find the latest high-score analysis that doesn't have a completed BuiltResume
+        built_analysis_ids = BuiltResume.objects.filter(
+            user=request.user, status="completed"
+        ).values_list("job_analysis_id", flat=True)
+
+        analysis = (
+            JobAnalysis.objects.filter(user=request.user, match_score__gte=80)
+            .exclude(pk__in=built_analysis_ids)
+            .order_by("-match_score", "-analyzed_at")
+            .first()
+        )
+
+        if not analysis:
+            # If everything is already built, use the latest analysis regardless
+            analysis = (
+                JobAnalysis.objects.filter(user=request.user, match_score__gte=80)
+                .order_by("-match_score", "-analyzed_at")
+                .first()
+            )
+
+        if not analysis:
+            return Response(
+                {
+                    "detail": "No high-score analyses found (score ≥ 80%). "
+                              "Run the job analysis first.",
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        template_id = request.data.get("template_id")
+        kwargs = {"template_id": template_id} if template_id else {}
+        task   = build_resume_task.apply_async(args=[analysis.pk], kwargs=kwargs, countdown=1)
+
+        job = analysis.get_job()
+        return Response(
+            {
+                "message":     "✅ Resume build started in the background.",
+                "analysis_id": analysis.pk,
+                "job_title":   job.title if job else "N/A",
+                "match_score": analysis.match_score,
+                "task_id":     task.id,
+                "status_url":  f"/api/mailer/task-status/{task.id}/",
             },
             status=status.HTTP_202_ACCEPTED,
         )
@@ -278,7 +408,7 @@ class ManualBuildResumeView(APIView):
 class ManualSendMailView(APIView):
     """
     POST /api/mailer/trigger-mail/<built_resume_id>/
-    Manually send the job notification email for a specific BuiltResume.
+    Send job notification email for a specific BuiltResume by ID.
     """
     permission_classes = [IsAuthenticated]
 
@@ -288,23 +418,62 @@ class ManualSendMailView(APIView):
         except BuiltResume.DoesNotExist:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        if br.status != "completed":
+            return Response(
+                {"detail": "Resume is not built yet. Build it first."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         task = send_job_mail_task.apply_async(args=[br.pk], countdown=1)
         return Response(
             {
-                "message": "✅ Email send task started.",
-                "task_id": task.id,
+                "message":    "✅ Email send task started.",
+                "task_id":    task.id,
                 "status_url": f"/api/mailer/task-status/{task.id}/",
             },
             status=status.HTTP_202_ACCEPTED,
         )
 
 
+class ManualSendMailLatestView(APIView):
+    """
+    POST /api/mailer/trigger-mail-latest/
+    Send email for the latest completed + unsent built resume.
+    No need to know a built_resume_id — just press the button.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        br = BuiltResumeSelector.get_latest_completed(request.user)
+
+        if not br:
+            return Response(
+                {"detail": "No completed built resumes found. Build a resume first."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        task = send_job_mail_task.apply_async(args=[br.pk], countdown=1)
+        job  = br.job_analysis.get_job()
+
+        return Response(
+            {
+                "message":         "✅ Email send task started.",
+                "built_resume_id": br.pk,
+                "job_title":       job.title if job else "N/A",
+                "already_sent":    br.email_sent,
+                "task_id":         task.id,
+                "status_url":      f"/api/mailer/task-status/{task.id}/",
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
 # ─────────────────────────────────────────────────────────────────
-# TASK STATUS (mailer tasks)
+# TASK STATUS
 # ─────────────────────────────────────────────────────────────────
 
 class MailerTaskStatusView(APIView):
-    """GET /api/mailer/task-status/<task_id>/ — poll any mailer task."""
+    """GET /api/mailer/task-status/<task_id>/ — poll any mailer Celery task."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, task_id):
@@ -312,17 +481,17 @@ class MailerTaskStatusView(APIView):
         response = {"task_id": task_id, "state": result.state}
 
         if result.state == "PENDING":
-            response["message"] = "Task is queued."
+            response["message"] = "Task is queued and waiting for a worker."
         elif result.state == "STARTED":
-            response["message"] = "Task is running."
+            response["message"] = "Task is currently running."
         elif result.state == "SUCCESS":
-            response["message"] = "✅ Task completed."
+            response["message"] = "✅ Task completed successfully."
             response["result"]  = result.result
         elif result.state == "FAILURE":
             response["message"] = "❌ Task failed."
             response["error"]   = str(result.result)
         else:
-            response["message"] = f"State: {result.state}"
+            response["message"] = f"Task state: {result.state}"
 
         return Response(response)
 
@@ -332,11 +501,11 @@ class MailerTaskStatusView(APIView):
 # ─────────────────────────────────────────────────────────────────
 
 class MailLogListView(APIView):
-    """GET /api/mailer/mail-logs/ — user's full email history."""
+    """GET /api/mailer/mail-logs/ — full email send history for the user."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        logs = MailLog.objects.filter(user=request.user).order_by("-created_at")
+        logs = MailLogSelector.get_for_user(request.user)
         return Response({
             "count":   logs.count(),
             "results": MailLogSerializer(logs, many=True).data,
