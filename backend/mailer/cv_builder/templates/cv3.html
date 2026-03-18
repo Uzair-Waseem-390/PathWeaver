@@ -124,7 +124,7 @@
         <span class="entry-title">{{ exp.role }}</span>
         {% if exp.company %} <span class="entry-sub">@ {{ exp.company }}</span>{% endif %}
       </div>
-      <span class="entry-date">{{ exp.duration }}</span>
+      {% if exp.duration %}<span class="entry-date">{{ exp.duration }}</span>{% endif %}
     </div>
     {% if exp.description %}
     <ul>{% for b in exp.description %}<li>{{ b }}</li>{% endfor %}</ul>
@@ -166,7 +166,7 @@
         <span class="entry-title">{{ edu.degree }}</span>
         {% if edu.institute %} <span class="entry-sub">· {{ edu.institute }}</span>{% endif %}
       </div>
-      <span class="entry-date">{{ edu.year }}</span>
+      {% if edu.year %}<span class="entry-date">{{ edu.year }}</span>{% endif %}
     </div>
     {% if edu.score %}<div class="entry-sub" style="margin-top:2px;">{{ edu.score }}</div>{% endif %}
   </div>

@@ -226,6 +226,7 @@
                 <div class="entry-left entry-sub italic">{{ exp.company }}</div>
                 {% if exp.location %}<div class="entry-right entry-sub">{{ exp.location }}</div>{% endif %}
             </div>
+            {% if exp.description %}
             <ul class="bullets">
                 {% if exp.description is string %}
                 <li>{{ exp.description }}</li>
@@ -235,6 +236,7 @@
                 {% endfor %}
                 {% endif %}
             </ul>
+            {% endif %}
         </div>
         {% endfor %}
     </section>
@@ -256,6 +258,7 @@
                 <div class="entry-right"><span class="project-link">{{ project.link }}</span></div>
                 {% endif %}
             </div>
+            {% if project.description %}
             <ul class="bullets">
                 {% if project.description is string %}
                 <li>{{ project.description }}</li>
@@ -265,6 +268,7 @@
                 {% endfor %}
                 {% endif %}
             </ul>
+            {% endif %}
         </div>
         {% endfor %}
     </section>
@@ -277,10 +281,12 @@
         <div class="section-rule"></div>
         <div class="skills-block">
             {% for category, items in technical_skills.items() %}
+            {% if items %}
             <div class="skill-row">
                 <span class="skill-cat">{{ category }}:</span>
                 <span class="skill-vals">{{ items | join(", ") }}</span>
             </div>
+            {% endif %}
             {% endfor %}
         </div>
     </section>
@@ -293,6 +299,7 @@
         <div class="section-rule"></div>
         {% for cert in certifications %}
         <div class="entry">
+            {% if cert is mapping %}
             <div class="entry-row">
                 <div class="entry-left bold">{{ cert.name }}</div>
                 {% if cert.year %}<div class="entry-right date">{{ cert.year }}</div>{% endif %}
@@ -300,6 +307,11 @@
             {% if cert.issuer %}
             <div class="entry-row">
                 <div class="entry-left entry-sub italic">{{ cert.issuer }}</div>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="entry-row">
+                <div class="entry-left">{{ cert }}</div>
             </div>
             {% endif %}
         </div>

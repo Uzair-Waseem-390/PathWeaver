@@ -75,7 +75,7 @@
         <div class="role">{{ edu.degree }}</div>
         <div class="org">{{ edu.institute }}{% if edu.score %} &nbsp;|&nbsp; {{ edu.score }}{% endif %}</div>
       </div>
-      <div class="entry-right">{{ edu.year }}</div>
+      {% if edu.year %}<div class="entry-right">{{ edu.year }}</div>{% endif %}
     </div>
   </div>
   {% endfor %}
@@ -93,7 +93,7 @@
         <div class="role">{{ exp.role }}</div>
         <div class="org">{{ exp.company }}{% if exp.location %} · {{ exp.location }}{% endif %}</div>
       </div>
-      <div class="entry-right">{{ exp.duration }}</div>
+      {% if exp.duration %}<div class="entry-right">{{ exp.duration }}</div>{% endif %}
     </div>
     {% if exp.description %}
     <ul>{% for b in exp.description %}<li>{{ b }}</li>{% endfor %}</ul>

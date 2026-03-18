@@ -345,7 +345,7 @@
         <div class="sb-section-title">Certification</div>
         <ul class="cert-list">
             {% for cert in certifications %}
-            <li>{{ cert }}</li>
+            <li>{% if cert is mapping %}{{ cert.name }}{% else %}{{ cert }}{% endif %}</li>
             {% endfor %}
         </ul>
         {% endif %}
@@ -365,8 +365,8 @@
                 <div class="edu-degree">{{ edu.degree }}</div>
                 {% if edu.score %}<div class="edu-score">{{ edu.score }}</div>{% endif %}
             </div>
-            <div class="edu-institute">{{ edu.institute }}</div>
-            <div class="edu-date">{{ edu.year }}</div>
+            {% if edu.institute %}<div class="edu-institute">{{ edu.institute }}</div>{% endif %}
+            {% if edu.year %}<div class="edu-date">{{ edu.year }}</div>{% endif %}
         </div>
         {% endfor %}
         {% endif %}
@@ -379,18 +379,16 @@
         <div class="entry">
             <div class="entry-header">
                 <div class="entry-title">{{ exp.role }}</div>
-                <div class="entry-date">{{ exp.duration }}</div>
+                {% if exp.duration %}<div class="entry-date">{{ exp.duration }}</div>{% endif %}
             </div>
-            <div class="entry-sub">{{ exp.company }}</div>
+            {% if exp.company %}<div class="entry-sub">{{ exp.company }}</div>{% endif %}
+            {% if exp.description %}
             <ul class="bullets">
-                {% if exp.description is string %}
-                <li>{{ exp.description }}</li>
-                {% else %}
                 {% for item in exp.description %}
                 <li>{{ item }}</li>
                 {% endfor %}
-                {% endif %}
             </ul>
+            {% endif %}
         </div>
         {% endfor %}
         {% endif %}
@@ -406,15 +404,13 @@
                 {% if project.duration %}<div class="entry-date">{{ project.duration }}</div>{% endif %}
             </div>
             {% if project.stack %}<div class="entry-meta">{{ project.stack }}</div>{% endif %}
+            {% if project.description %}
             <ul class="bullets">
-                {% if project.description is string %}
-                <li>{{ project.description }}</li>
-                {% else %}
                 {% for item in project.description %}
                 <li>{{ item }}</li>
                 {% endfor %}
-                {% endif %}
             </ul>
+            {% endif %}
         </div>
         {% endfor %}
         {% endif %}
