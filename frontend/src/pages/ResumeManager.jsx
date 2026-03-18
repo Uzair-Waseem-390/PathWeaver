@@ -850,241 +850,284 @@ const ResumeManager = () => {
         </AnimatePresence>
 
         {/* Resume Data Modal */}
-        <AnimatePresence>
-          {showDataModal && selectedData && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-              onClick={() => setShowDataModal(false)}
-            >
-              <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                className="bg-gray-800 rounded-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-gray-700"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-2xl font-bold text-white">Parsed Resume Data</h3>
-                  <button
-                    onClick={() => setShowDataModal(false)}
-                    className="p-2 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white transition-colors"
-                  >
-                    <FiX size={24} />
-                  </button>
+<AnimatePresence>
+  {showDataModal && selectedData && (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      onClick={() => setShowDataModal(false)}
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        className="bg-gray-800 rounded-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-gray-700"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-2xl font-bold text-white">Parsed Resume Data</h3>
+          <button
+            onClick={() => setShowDataModal(false)}
+            className="p-2 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white transition-colors"
+          >
+            <FiX size={24} />
+          </button>
+        </div>
+
+        <div className="space-y-6">
+          {/* Personal Information */}
+          <div className="bg-gray-700/30 rounded-xl p-6">
+            <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+              <FiUser className="text-indigo-400" />
+              <span>Personal Information</span>
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {selectedData.full_name && (
+                <div>
+                  <p className="text-sm text-gray-400">Full Name</p>
+                  <p className="text-white">{selectedData.full_name}</p>
                 </div>
-
-                <div className="space-y-6">
-                  {/* Personal Information */}
-                  <div className="bg-gray-700/30 rounded-xl p-6">
-                    <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                      <FiUser className="text-indigo-400" />
-                      <span>Personal Information</span>
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {selectedData.full_name && (
-                        <div>
-                          <p className="text-sm text-gray-400">Full Name</p>
-                          <p className="text-white">{selectedData.full_name}</p>
-                        </div>
-                      )}
-                      {selectedData.email && (
-                        <div>
-                          <p className="text-sm text-gray-400">Email</p>
-                          <p className="text-white flex items-center space-x-2">
-                            <FiMail className="w-4 h-4 text-gray-400" />
-                            <span>{selectedData.email}</span>
-                          </p>
-                        </div>
-                      )}
-                      {selectedData.phone && (
-                        <div>
-                          <p className="text-sm text-gray-400">Phone</p>
-                          <p className="text-white flex items-center space-x-2">
-                            <FiPhone className="w-4 h-4 text-gray-400" />
-                            <span>{selectedData.phone}</span>
-                          </p>
-                        </div>
-                      )}
-                      {selectedData.location && (
-                        <div>
-                          <p className="text-sm text-gray-400">Location</p>
-                          <p className="text-white flex items-center space-x-2">
-                            <FiMapPin className="w-4 h-4 text-gray-400" />
-                            <span>{selectedData.location}</span>
-                          </p>
-                        </div>
-                      )}
-                      {selectedData.linkedin_url && (
-                        <div>
-                          <p className="text-sm text-gray-400">LinkedIn</p>
-                          <a href={selectedData.linkedin_url} target="_blank" rel="noopener noreferrer" 
-                             className="text-indigo-400 hover:text-indigo-300 flex items-center space-x-2">
-                            <FiLinkedin className="w-4 h-4" />
-                            <span>Profile</span>
-                          </a>
-                        </div>
-                      )}
-                      {selectedData.github_url && (
-                        <div>
-                          <p className="text-sm text-gray-400">GitHub</p>
-                          <a href={selectedData.github_url} target="_blank" rel="noopener noreferrer" 
-                             className="text-indigo-400 hover:text-indigo-300 flex items-center space-x-2">
-                            <FiGithub className="w-4 h-4" />
-                            <span>Profile</span>
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Professional Summary */}
-                  {selectedData.professional_summary && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiBriefcase className="text-indigo-400" />
-                        <span>Professional Summary</span>
-                      </h4>
-                      <p className="text-gray-300">{selectedData.professional_summary}</p>
-                    </div>
-                  )}
-
-                  {/* Skills */}
-                  {selectedData.skills && selectedData.skills.length > 0 && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiCode className="text-indigo-400" />
-                        <span>Skills</span>
-                      </h4>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedData.skills.map((skill, index) => (
-                          <span
-                            key={index}
-                            className="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-sm border border-indigo-600/30"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Experience */}
-                  {selectedData.experience && selectedData.experience.length > 0 && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiBriefcase className="text-indigo-400" />
-                        <span>Experience</span>
-                      </h4>
-                      <div className="space-y-4">
-                        {selectedData.experience.map((exp, index) => (
-                          <div key={index} className="border-l-2 border-indigo-600 pl-4">
-                            <h5 className="text-white font-semibold">{exp.title}</h5>
-                            <p className="text-indigo-400 text-sm">{exp.company}</p>
-                            <p className="text-gray-400 text-sm mt-1">{exp.duration}</p>
-                            <p className="text-gray-300 mt-2">{exp.description}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Education */}
-                  {selectedData.education && selectedData.education.length > 0 && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiBookOpen className="text-indigo-400" />
-                        <span>Education</span>
-                      </h4>
-                      <div className="space-y-4">
-                        {selectedData.education.map((edu, index) => (
-                          <div key={index} className="border-l-2 border-indigo-600 pl-4">
-                            <h5 className="text-white font-semibold">{edu.degree}</h5>
-                            <p className="text-indigo-400 text-sm">{edu.institution}</p>
-                            <p className="text-gray-400 text-sm mt-1">{edu.year}</p>
-                            {edu.gpa && (
-                              <p className="text-gray-300 text-sm mt-1">GPA: {edu.gpa}</p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Projects */}
-                  {selectedData.projects && selectedData.projects.length > 0 && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiCode className="text-indigo-400" />
-                        <span>Projects</span>
-                      </h4>
-                      <div className="space-y-4">
-                        {selectedData.projects.map((project, index) => (
-                          <div key={index}>
-                            <h5 className="text-white font-semibold">{project.name}</h5>
-                            <p className="text-gray-300 text-sm mt-1">{project.description}</p>
-                            {project.technologies && (
-                              <div className="flex flex-wrap gap-2 mt-2">
-                                {project.technologies.map((tech, i) => (
-                                  <span key={i} className="text-xs px-2 py-1 bg-gray-600/50 rounded-full text-gray-300">
-                                    {tech}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Certifications */}
-                  {selectedData.certifications && selectedData.certifications.length > 0 && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiAward className="text-indigo-400" />
-                        <span>Certifications</span>
-                      </h4>
-                      <ul className="space-y-2">
-                        {selectedData.certifications.map((cert, index) => (
-                          <li key={index} className="flex items-start space-x-2">
-                            <FiCheck className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-                            <span className="text-gray-300">{cert}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Languages */}
-                  {selectedData.languages && selectedData.languages.length > 0 && (
-                    <div className="bg-gray-700/30 rounded-xl p-6">
-                      <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
-                        <FiGlobe className="text-indigo-400" />
-                        <span>Languages</span>
-                      </h4>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedData.languages.map((lang, index) => (
-                          <span key={index} className="px-3 py-1 bg-gray-600/50 text-gray-300 rounded-full text-sm">
-                            {lang}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+              )}
+              {selectedData.email && (
+                <div>
+                  <p className="text-sm text-gray-400">Email</p>
+                  <p className="text-white flex items-center space-x-2">
+                    <FiMail className="w-4 h-4 text-gray-400" />
+                    <span>{selectedData.email}</span>
+                  </p>
                 </div>
-
-                <div className="mt-6 flex justify-end">
-                  <Button onClick={() => setShowDataModal(false)}>
-                    Close
-                  </Button>
+              )}
+              {selectedData.phone && (
+                <div>
+                  <p className="text-sm text-gray-400">Phone</p>
+                  <p className="text-white flex items-center space-x-2">
+                    <FiPhone className="w-4 h-4 text-gray-400" />
+                    <span>{selectedData.phone}</span>
+                  </p>
                 </div>
-              </motion.div>
-            </motion.div>
+              )}
+              {selectedData.location && (
+                <div>
+                  <p className="text-sm text-gray-400">Location</p>
+                  <p className="text-white flex items-center space-x-2">
+                    <FiMapPin className="w-4 h-4 text-gray-400" />
+                    <span>{selectedData.location}</span>
+                  </p>
+                </div>
+              )}
+              {selectedData.linkedin_url && (
+                <div>
+                  <p className="text-sm text-gray-400">LinkedIn</p>
+                  <a href={selectedData.linkedin_url} target="_blank" rel="noopener noreferrer" 
+                     className="text-indigo-400 hover:text-indigo-300 flex items-center space-x-2">
+                    <FiLinkedin className="w-4 h-4" />
+                    <span>Profile</span>
+                  </a>
+                </div>
+              )}
+              {selectedData.github_url && (
+                <div>
+                  <p className="text-sm text-gray-400">GitHub</p>
+                  <a href={selectedData.github_url} target="_blank" rel="noopener noreferrer" 
+                     className="text-indigo-400 hover:text-indigo-300 flex items-center space-x-2">
+                    <FiGithub className="w-4 h-4" />
+                    <span>Profile</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Professional Summary */}
+          {selectedData.professional_summary && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiBriefcase className="text-indigo-400" />
+                <span>Professional Summary</span>
+              </h4>
+              <p className="text-gray-300">{selectedData.professional_summary}</p>
+            </div>
           )}
-        </AnimatePresence>
+
+          {/* Skills */}
+          {selectedData.skills && selectedData.skills.length > 0 && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiCode className="text-indigo-400" />
+                <span>Skills</span>
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {Array.isArray(selectedData.skills) ? (
+                  selectedData.skills.map((skill, index) => (
+                    <span
+                      key={index}
+                      className="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-sm border border-indigo-600/30"
+                    >
+                      {skill}
+                    </span>
+                  ))
+                ) : typeof selectedData.skills === 'string' ? (
+                  <span className="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-sm border border-indigo-600/30">
+                    {selectedData.skills}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          )}
+
+          {/* Experience */}
+          {selectedData.experience && selectedData.experience.length > 0 && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiBriefcase className="text-indigo-400" />
+                <span>Experience</span>
+              </h4>
+              <div className="space-y-4">
+                {Array.isArray(selectedData.experience) ? (
+                  selectedData.experience.map((exp, index) => (
+                    <div key={index} className="border-l-2 border-indigo-600 pl-4">
+                      <h5 className="text-white font-semibold">{exp.title || 'Position'}</h5>
+                      <p className="text-indigo-400 text-sm">{exp.company || ''}</p>
+                      <p className="text-gray-400 text-sm mt-1">{exp.duration || ''}</p>
+                      <p className="text-gray-300 mt-2">{exp.description || ''}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-gray-400">Experience data format not recognized</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Education */}
+          {selectedData.education && selectedData.education.length > 0 && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiBookOpen className="text-indigo-400" />
+                <span>Education</span>
+              </h4>
+              <div className="space-y-4">
+                {Array.isArray(selectedData.education) ? (
+                  selectedData.education.map((edu, index) => (
+                    <div key={index} className="border-l-2 border-indigo-600 pl-4">
+                      <h5 className="text-white font-semibold">{edu.degree || 'Degree'}</h5>
+                      <p className="text-indigo-400 text-sm">{edu.institution || ''}</p>
+                      <p className="text-gray-400 text-sm mt-1">{edu.year || ''}</p>
+                      {edu.gpa && (
+                        <p className="text-gray-300 text-sm mt-1">GPA: {edu.gpa}</p>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-gray-400">Education data format not recognized</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Projects - FIXED VERSION */}
+          {selectedData.projects && selectedData.projects.length > 0 && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiCode className="text-indigo-400" />
+                <span>Projects</span>
+              </h4>
+              <div className="space-y-4">
+                {Array.isArray(selectedData.projects) ? (
+                  selectedData.projects.map((project, index) => (
+                    <div key={index} className="border-l-2 border-indigo-600 pl-4">
+                      <h5 className="text-white font-semibold">{project.name || 'Unnamed Project'}</h5>
+                      <p className="text-gray-300 text-sm mt-1">{project.description || ''}</p>
+                      {project.technologies && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {Array.isArray(project.technologies) ? (
+                            project.technologies.map((tech, i) => (
+                              <span key={i} className="text-xs px-2 py-1 bg-gray-600/50 rounded-full text-gray-300">
+                                {tech}
+                              </span>
+                            ))
+                          ) : typeof project.technologies === 'string' ? (
+                            project.technologies.split(',').map((tech, i) => (
+                              <span key={i} className="text-xs px-2 py-1 bg-gray-600/50 rounded-full text-gray-300">
+                                {tech.trim()}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-xs px-2 py-1 bg-gray-600/50 rounded-full text-gray-300">
+                              {String(project.technologies)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-gray-400">Projects data format not recognized</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Certifications */}
+          {selectedData.certifications && selectedData.certifications.length > 0 && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiAward className="text-indigo-400" />
+                <span>Certifications</span>
+              </h4>
+              <ul className="space-y-2">
+                {Array.isArray(selectedData.certifications) ? (
+                  selectedData.certifications.map((cert, index) => (
+                    <li key={index} className="flex items-start space-x-2">
+                      <FiCheck className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                      <span className="text-gray-300">{cert}</span>
+                    </li>
+                  ))
+                ) : typeof selectedData.certifications === 'string' ? (
+                  <li className="flex items-start space-x-2">
+                    <FiCheck className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                    <span className="text-gray-300">{selectedData.certifications}</span>
+                  </li>
+                ) : null}
+              </ul>
+            </div>
+          )}
+
+          {/* Languages */}
+          {selectedData.languages && selectedData.languages.length > 0 && (
+            <div className="bg-gray-700/30 rounded-xl p-6">
+              <h4 className="text-lg font-semibold text-white mb-4 flex items-center space-x-2">
+                <FiGlobe className="text-indigo-400" />
+                <span>Languages</span>
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {Array.isArray(selectedData.languages) ? (
+                  selectedData.languages.map((lang, index) => (
+                    <span key={index} className="px-3 py-1 bg-gray-600/50 text-gray-300 rounded-full text-sm">
+                      {lang}
+                    </span>
+                  ))
+                ) : typeof selectedData.languages === 'string' ? (
+                  <span className="px-3 py-1 bg-gray-600/50 text-gray-300 rounded-full text-sm">
+                    {selectedData.languages}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 flex justify-end">
+          <Button onClick={() => setShowDataModal(false)}>
+            Close
+          </Button>
+        </div>
+      </motion.div>
+    </motion.div>
+  )}
+</AnimatePresence>
       </div>
     </div>
   );
