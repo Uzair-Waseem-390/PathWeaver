@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     'user',
     'resume',
     'jobs',
+    'mailer',
 ]
 
 MIDDLEWARE = [

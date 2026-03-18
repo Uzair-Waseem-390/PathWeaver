@@ -16,6 +16,7 @@ dependencies = [
     "djangorestframework>=3.16.1",
     "djangorestframework-simplejwt>=5.5.1",
     "google-generativeai>=0.8.6",
+    "jinja2>=3.1.6",
     "openai-agents>=0.12.3",
     "playwright>=1.58.0",
     "psycopg2>=2.9.11",
@@ -25,5 +26,6 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "redis>=7.3.0",
     "selenium>=4.41.0",
+    "weasyprint>=68.1",
     "webdriver-manager>=4.0.2",
 ]

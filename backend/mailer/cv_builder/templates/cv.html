@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ name }} — Resume</title>
+    <style>
+        @page {
+            size: Letter;
+            margin: 0.55in 0.65in 0.55in 0.65in;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 10pt;
+            color: #000;
+            background: #fff;
+            line-height: 1.35;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        a {
+            color: #000;
+            text-decoration: none;
+        }
+
+        .page {
+            width: 100%;
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            margin-bottom: 6pt;
+        }
+
+        .header h1 {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 20pt;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            margin-bottom: 3pt;
+        }
+
+        .contact-bar {
+            font-size: 9pt;
+            color: #000;
+        }
+
+        .contact-bar span {
+            display: inline;
+        }
+
+        .contact-bar span + span::before {
+            content: " \2022  ";
+            padding: 0 2px;
+        }
+
+        /* ── Section Title ── */
+        .section-title {
+            font-size: 11pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-top: 8pt;
+            margin-bottom: 1pt;
+        }
+
+        .section-rule {
+            border: none;
+            border-top: 1pt solid #000;
+            margin-bottom: 4pt;
+        }
+
+        /* ── Entry ── */
+        .entry {
+            margin-bottom: 6pt;
+        }
+
+        .entry-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .entry-left {
+            flex: 1;
+        }
+
+        .entry-right {
+            text-align: right;
+            white-space: nowrap;
+            margin-left: 8pt;
+        }
+
+        .entry-sub {
+            font-size: 9.5pt;
+            color: #000;
+        }
+
+        .date {
+            font-size: 9.5pt;
+        }
+
+        .entry-cgpa {
+            font-size: 9.5pt;
+            font-weight: normal;
+            margin-left: 3px;
+        }
+
+        /* ── Helpers ── */
+        .bold   { font-weight: bold; }
+        .italic { font-style: italic; }
+
+        /* ── Bullets ── */
+        .bullets {
+            margin: 2pt 0 0 16pt;
+            padding: 0;
+            list-style-type: disc;
+        }
+
+        .bullets li {
+            font-size: 9.5pt;
+            line-height: 1.4;
+            margin-bottom: 1.5pt;
+        }
+
+        /* ── Project stack & link ── */
+        .stack {
+            font-weight: normal;
+            font-style: italic;
+            font-size: 9.5pt;
+        }
+
+        .project-link {
+            font-size: 8.5pt;
+            color: #000;
+            font-style: italic;
+        }
+
+        /* ── Skills block ── */
+        .skills-block {
+            margin-top: 2pt;
+        }
+
+        .skill-row {
+            font-size: 9.5pt;
+            margin-bottom: 2pt;
+            display: flex;
+            gap: 4pt;
+        }
+
+        .skill-cat {
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .skill-vals {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- ── HEADER ── -->
+    <header class="header">
+        <h1>{{ name }}</h1>
+        <div class="contact-bar">
+            {% if phone %}<span>{{ phone }}</span>{% endif %}
+            {% if email %}<span><a href="mailto:{{ email }}">{{ email }}</a></span>{% endif %}
+            {% if linkedin %}<span><a href="https://{{ linkedin }}">{{ linkedin }}</a></span>{% endif %}
+            {% if github %}<span><a href="https://{{ github }}">{{ github }}</a></span>{% endif %}
+            {% if portfolio %}<span><a href="{{ portfolio }}">{{ portfolio }}</a></span>{% endif %}
+        </div>
+    </header>
+
+    <!-- ── EDUCATION ── -->
+    {% if education %}
+    <section>
+        <div class="section-title">Education</div>
+        <div class="section-rule"></div>
+        {% for edu in education %}
+        <div class="entry">
+            <div class="entry-row">
+                <div class="entry-left">
+                    <span class="bold">{{ edu.institute }}</span>
+                    {% if edu.cgpa %}<span class="entry-cgpa">(CGPA: {{ edu.cgpa }})</span>{% endif %}
+                </div>
+                <div class="entry-right">
+                    <span class="date">{{ edu.year }}</span>
+                </div>
+            </div>
+            <div class="entry-row">
+                <div class="entry-left entry-sub">{{ edu.degree }}</div>
+                {% if edu.location %}<div class="entry-right entry-sub">{{ edu.location }}</div>{% endif %}
+            </div>
+            {% if edu.coursework %}
+            <ul class="bullets">
+                <li><span class="bold">Relevant Coursework:</span> {{ edu.coursework | join(", ") }}</li>
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- ── EXPERIENCE ── -->
+    {% if experience %}
+    <section>
+        <div class="section-title">Experience</div>
+        <div class="section-rule"></div>
+        {% for exp in experience %}
+        <div class="entry">
+            <div class="entry-row">
+                <div class="entry-left bold">{{ exp.role }}</div>
+                <div class="entry-right date">{{ exp.duration }}</div>
+            </div>
+            <div class="entry-row">
+                <div class="entry-left entry-sub italic">{{ exp.company }}</div>
+                {% if exp.location %}<div class="entry-right entry-sub">{{ exp.location }}</div>{% endif %}
+            </div>
+            <ul class="bullets">
+                {% if exp.description is string %}
+                <li>{{ exp.description }}</li>
+                {% else %}
+                {% for item in exp.description %}
+                <li>{{ item }}</li>
+                {% endfor %}
+                {% endif %}
+            </ul>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- ── PROJECTS ── -->
+    {% if projects %}
+    <section>
+        <div class="section-title">Projects</div>
+        <div class="section-rule"></div>
+        {% for project in projects %}
+        <div class="entry">
+            <div class="entry-row">
+                <div class="entry-left">
+                    <span class="bold">{{ project.title }}</span>
+                    {% if project.stack %}<span class="stack"> | {{ project.stack }}</span>{% endif %}
+                </div>
+                {% if project.link %}
+                <div class="entry-right"><span class="project-link">{{ project.link }}</span></div>
+                {% endif %}
+            </div>
+            <ul class="bullets">
+                {% if project.description is string %}
+                <li>{{ project.description }}</li>
+                {% else %}
+                {% for item in project.description %}
+                <li>{{ item }}</li>
+                {% endfor %}
+                {% endif %}
+            </ul>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- ── TECHNICAL SKILLS ── -->
+    {% if technical_skills %}
+    <section>
+        <div class="section-title">Technical Skills</div>
+        <div class="section-rule"></div>
+        <div class="skills-block">
+            {% for category, items in technical_skills.items() %}
+            <div class="skill-row">
+                <span class="skill-cat">{{ category }}:</span>
+                <span class="skill-vals">{{ items | join(", ") }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- ── CERTIFICATIONS (optional) ── -->
+    {% if certifications %}
+    <section>
+        <div class="section-title">Certifications</div>
+        <div class="section-rule"></div>
+        {% for cert in certifications %}
+        <div class="entry">
+            <div class="entry-row">
+                <div class="entry-left bold">{{ cert.name }}</div>
+                {% if cert.year %}<div class="entry-right date">{{ cert.year }}</div>{% endif %}
+            </div>
+            {% if cert.issuer %}
+            <div class="entry-row">
+                <div class="entry-left entry-sub italic">{{ cert.issuer }}</div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+</div>
+</body>
+</html>
