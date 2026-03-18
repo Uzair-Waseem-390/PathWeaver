@@ -17,14 +17,17 @@ import {
   FiTrash2,
   FiAlertCircle,
   FiCheckCircle,
-  FiXCircle,
   FiEye,
   FiEyeOff,
   FiSmartphone,
   FiLink,
   FiGithub,
   FiLinkedin,
-  FiBriefcase
+  FiBriefcase,
+  FiAward,
+  FiBookOpen,
+  FiCode,
+  FiX
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import Button from '../components/Button';
@@ -47,7 +50,7 @@ const Profile = () => {
   const navigate = useNavigate();
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
-  const { register, handleSubmit, formState: { errors }, reset, setValue } = useForm({
+  const { register, handleSubmit, formState: { errors }, reset, setValue, watch } = useForm({
     defaultValues: {
       first_name: user?.first_name || '',
       last_name: user?.last_name || '',
@@ -64,6 +67,9 @@ const Profile = () => {
     }
   });
 
+  // Watch for changes
+  const watchGeminiKey = watch('gemini_api_key');
+
   // Fetch profile data
   useEffect(() => {
     if (user) {
@@ -79,6 +85,8 @@ const Profile = () => {
       setValue('github_url', profileData.github_url || '');
       setValue('portfolio_url', profileData.portfolio_url || '');
     }
+    // Don't set the API key value in the form - keep it empty for security
+    setValue('gemini_api_key', '');
   }, [profileData, setValue]);
 
   const fetchProfileData = async () => {
@@ -93,30 +101,40 @@ const Profile = () => {
   const updateUserProfile = async (data) => {
     setLoading(true);
     try {
-      // 1. Update user details via UserUpdateView (PUT to me/update/)
+      // Prepare user update data - only include fields that have values
       const userUpdateData = {
-        first_name: data.first_name,
-        last_name: data.last_name,
-        city: data.city,
-        country: data.country,
+        first_name: data.first_name || '',
+        last_name: data.last_name || '',
+        city: data.city || '',
+        country: data.country || '',
         keywords: keywords,
-        scraping_frequency: parseInt(data.scraping_frequency),
-        job_freshness_hours: parseInt(data.job_freshness_hours)
+        scraping_frequency: parseInt(data.scraping_frequency) || 60,
+        job_freshness_hours: parseInt(data.job_freshness_hours) || 24
       };
       
-      // Only include gemini_api_key if provided
+      // Handle Gemini API key
       if (data.gemini_api_key) {
-        userUpdateData.gemini_api_key = data.gemini_api_key;
+        if (data.gemini_api_key === '__REMOVE__') {
+          // Special flag to remove API key
+          userUpdateData.gemini_api_key = '';
+        } else if (!data.gemini_api_key.startsWith('****')) {
+          // Only include if it's a new key (not the masked version)
+          userUpdateData.gemini_api_key = data.gemini_api_key.trim();
+        }
       }
+      // If no API key provided, don't include it (keeps existing)
 
+      console.log('Sending update data:', userUpdateData);
+
+      // 1. Update user details via PUT to me/update/
       await axios.put(`${API_BASE_URL}/api/auth/me/update/`, userUpdateData);
-
-      // 2. Update profile via UserProfileView (PUT to me/profile/)
+      
+      // 2. Update profile via PUT to me/profile/
       await axios.put(`${API_BASE_URL}/api/auth/me/profile/`, {
-        phone_number: data.phone_number,
-        linkedin_url: data.linkedin_url,
-        github_url: data.github_url,
-        portfolio_url: data.portfolio_url
+        phone_number: data.phone_number || '',
+        linkedin_url: data.linkedin_url || '',
+        github_url: data.github_url || '',
+        portfolio_url: data.portfolio_url || ''
       });
 
       toast.success('Profile updated successfully');
@@ -128,9 +146,31 @@ const Profile = () => {
       await updateUser(userResponse.data);
       
       fetchProfileData();
+      
+      // Clear API key field after successful update
+      setValue('gemini_api_key', '');
     } catch (error) {
       console.error('Update error:', error);
-      toast.error(error.response?.data?.error || 'Failed to update profile');
+      console.error('Error response:', error.response?.data);
+      
+      // Handle specific error messages
+      if (error.response?.data?.gemini_api_key) {
+        toast.error(`Gemini API Key: ${error.response.data.gemini_api_key}`);
+      } else if (error.response?.data?.error) {
+        toast.error(error.response.data.error);
+      } else if (error.response?.data) {
+        // Handle field-specific errors
+        const errors = error.response.data;
+        Object.keys(errors).forEach(key => {
+          if (Array.isArray(errors[key])) {
+            toast.error(`${key}: ${errors[key][0]}`);
+          } else if (typeof errors[key] === 'string') {
+            toast.error(`${key}: ${errors[key]}`);
+          }
+        });
+      } else {
+        toast.error('Failed to update profile');
+      }
     } finally {
       setLoading(false);
     }
@@ -148,7 +188,9 @@ const Profile = () => {
       // Reset form
       document.getElementById('password-form').reset();
     } catch (error) {
+      console.error('Password change error:', error);
       const errorMsg = error.response?.data?.old_password || 
+                      error.response?.data?.new_password ||
                       error.response?.data?.error || 
                       'Failed to change password';
       toast.error(errorMsg);
@@ -165,6 +207,7 @@ const Profile = () => {
       await logout();
       navigate('/');
     } catch (error) {
+      console.error('Delete error:', error);
       toast.error(error.response?.data?.error || 'Failed to delete account');
     } finally {
       setLoading(false);
@@ -181,6 +224,12 @@ const Profile = () => {
 
   const removeKeyword = (keywordToRemove) => {
     setKeywords(keywords.filter(k => k !== keywordToRemove));
+  };
+
+  const handleRemoveApiKey = () => {
+    if (confirm('Are you sure you want to remove your Gemini API key?')) {
+      setValue('gemini_api_key', '__REMOVE__');
+    }
   };
 
   const tabs = [
@@ -254,6 +303,38 @@ const Profile = () => {
                   <span>Member since {new Date(user.created_at || Date.now()).toLocaleDateString()}</span>
                 </span>
               </div>
+            </div>
+            <div className="flex space-x-2">
+              {profileData?.linkedin_url && (
+                <a
+                  href={profileData.linkedin_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 bg-gray-800/50 rounded-xl text-gray-400 hover:text-white hover:bg-gray-700/50 transition-all"
+                >
+                  <FiLinkedin size={20} />
+                </a>
+              )}
+              {profileData?.github_url && (
+                <a
+                  href={profileData.github_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 bg-gray-800/50 rounded-xl text-gray-400 hover:text-white hover:bg-gray-700/50 transition-all"
+                >
+                  <FiGithub size={20} />
+                </a>
+              )}
+              {profileData?.portfolio_url && (
+                <a
+                  href={profileData.portfolio_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 bg-gray-800/50 rounded-xl text-gray-400 hover:text-white hover:bg-gray-700/50 transition-all"
+                >
+                  <FiLink size={20} />
+                </a>
+              )}
             </div>
           </div>
         </motion.div>
@@ -412,6 +493,7 @@ const Profile = () => {
                     </div>
                   </div>
 
+                  {/* Gemini API Key */}
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       Gemini API Key
@@ -421,7 +503,7 @@ const Profile = () => {
                       <input
                         type={apiKeyVisible ? 'text' : 'password'}
                         className="w-full bg-gray-700/50 border border-gray-600 rounded-xl py-3 pl-10 pr-12 text-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
-                        placeholder="Enter your Gemini API key"
+                        placeholder={user.gemini_api_key ? 'Enter new API key to update' : 'Enter your Gemini API key'}
                         {...register('gemini_api_key')}
                       />
                       <button
@@ -432,8 +514,29 @@ const Profile = () => {
                         {apiKeyVisible ? <FiEyeOff size={20} /> : <FiEye size={20} />}
                       </button>
                     </div>
+                    {user.gemini_api_key && (
+                      <div className="mt-2 flex items-center justify-between">
+                        <p className="text-xs text-gray-500">
+                          Current key: ••••••••{user.gemini_api_key.slice(-4)} (leave blank to keep existing)
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleRemoveApiKey}
+                          className="text-xs text-red-400 hover:text-red-300 transition-colors flex items-center space-x-1"
+                        >
+                          <FiTrash2 size={12} />
+                          <span>Remove Key</span>
+                        </button>
+                      </div>
+                    )}
+                    {watchGeminiKey === '__REMOVE__' && (
+                      <p className="text-xs text-red-400 mt-1">
+                        API key will be removed on save
+                      </p>
+                    )}
                   </div>
 
+                  {/* Keywords */}
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       Job Keywords
@@ -468,7 +571,7 @@ const Profile = () => {
                               onClick={() => removeKeyword(keyword)}
                               className="text-indigo-400 hover:text-indigo-300"
                             >
-                              ×
+                              <FiX size={14} />
                             </button>
                           </span>
                         ))}
