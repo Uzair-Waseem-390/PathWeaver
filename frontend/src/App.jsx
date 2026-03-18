@@ -10,6 +10,7 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import ResumeManager from './pages/ResumeManager';
+import JobDashboard from './pages/JobDashboard';
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
@@ -55,6 +56,7 @@ function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/resumes" element={<ResumeManager />} />
+                <Route path="/jobs" element={<JobDashboard />} />
               </Route>
             </Route>
             

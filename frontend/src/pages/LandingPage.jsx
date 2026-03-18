@@ -854,8 +854,8 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* Footer with Contact Info */}
-      <footer className="border-t border-slate-800 pt-16 pb-8 px-4">
+      {/* Footer with Contact Info - Moved to the very bottom */}
+      <footer className="border-t border-slate-800 pt-16 pb-8 px-4 mt-20">
         <div className="max-w-7xl mx-auto">
           {/* Main Footer Content */}
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-12 mb-12">
