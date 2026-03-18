@@ -94,7 +94,7 @@ const LandingPage = () => {
       positive: true 
     },
     { 
-      label: 'Jobs Scraped', 
+      label: 'Active Jobs', 
       value: '1.2M', 
       icon: FiBriefcase, 
       suffix: 'and counting',

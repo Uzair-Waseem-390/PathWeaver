@@ -8,7 +8,8 @@ import {
   FiUser,
   FiLogOut,
   FiChevronLeft,
-  FiChevronRight
+  FiChevronRight,
+  FiMail
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -19,8 +20,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
     { path: '/dashboard', icon: FiHome, label: 'Dashboard' },
     { path: '/resumes', icon: FiFileText, label: 'Resumes' },
     { path: '/jobs', icon: FiBriefcase, label: 'Jobs' },
+    { path: '/mailer', icon: FiMail, label: 'Mailer' },
     { path: '/profile', icon: FiUser, label: 'Profile' },
-    { path: '/settings', icon: FiSettings, label: 'Settings' },
   ];
 
   return (
