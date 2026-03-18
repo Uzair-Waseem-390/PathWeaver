@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 10.5pt;
+    color: #111827;
+    background: #fff;
+    padding: 30px 38px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .header { text-align: center; margin-bottom: 14px; }
+  .header h1 { font-size: 20pt; font-weight: 700; color: #111827; }
+  .contact-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin-top: 5px; font-size: 9pt; color: #6b7280; }
+  .contact-row a { color: #2563eb; text-decoration: none; }
+  hr.divider { border: none; border-top: 1.5px solid #111827; margin: 10px 0 12px; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 13px; }
+  .section-title {
+    font-size: 10pt; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .8px; color: #111827;
+    border-bottom: 1px solid #d1d5db;
+    padding-bottom: 2px; margin-bottom: 7px;
+  }
+
+  /* ── Skills grid ── */
+  .skills-grid { display: flex; flex-direction: column; gap: 3px; }
+  .skill-row { display: flex; font-size: 9.5pt; }
+  .skill-cat { font-weight: 600; min-width: 130px; color: #374151; }
+  .skill-vals { color: #374151; }
+
+  /* ── Entry ── */
+  .entry { margin-bottom: 8px; }
+  .entry-header { display: flex; justify-content: space-between; }
+  .entry-left .role  { font-weight: 600; font-size: 10.5pt; }
+  .entry-left .org   { color: #4b5563; font-size: 9.5pt; }
+  .entry-right       { text-align: right; font-size: 9pt; color: #6b7280; }
+  .entry ul          { margin: 4px 0 0 16px; }
+  .entry ul li       { font-size: 9.5pt; color: #374151; margin-bottom: 1px; }
+
+  /* ── Certs ── */
+  .cert-list { list-style: disc; margin-left: 16px; }
+  .cert-list li { font-size: 9.5pt; color: #374151; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<div class="header">
+  <h1>{{ name }}</h1>
+  <div class="contact-row">
+    {% if phone    %}<span>{{ phone }}</span>{% endif %}
+    {% if email    %}<span><a href="mailto:{{ email }}">{{ email }}</a></span>{% endif %}
+    {% if linkedin %}<span><a href="https://{{ linkedin }}">{{ linkedin }}</a></span>{% endif %}
+    {% if github   %}<span><a href="https://{{ github }}">{{ github }}</a></span>{% endif %}
+    {% if portfolio%}<span><a href="https://{{ portfolio }}">{{ portfolio }}</a></span>{% endif %}
+  </div>
+</div>
+<hr class="divider"/>
+
+<!-- ── EDUCATION ── -->
+{% if education %}
+<div class="section">
+  <div class="section-title">Education</div>
+  {% for edu in education %}
+  <div class="entry">
+    <div class="entry-header">
+      <div class="entry-left">
+        <div class="role">{{ edu.degree }}</div>
+        <div class="org">{{ edu.institute }}{% if edu.score %} &nbsp;|&nbsp; {{ edu.score }}{% endif %}</div>
+      </div>
+      <div class="entry-right">{{ edu.year }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── EXPERIENCE ── -->
+{% if experience %}
+<div class="section">
+  <div class="section-title">Experience</div>
+  {% for exp in experience %}
+  <div class="entry">
+    <div class="entry-header">
+      <div class="entry-left">
+        <div class="role">{{ exp.role }}</div>
+        <div class="org">{{ exp.company }}{% if exp.location %} · {{ exp.location }}{% endif %}</div>
+      </div>
+      <div class="entry-right">{{ exp.duration }}</div>
+    </div>
+    {% if exp.description %}
+    <ul>{% for b in exp.description %}<li>{{ b }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── PROJECTS ── -->
+{% if projects %}
+<div class="section">
+  <div class="section-title">Projects</div>
+  {% for proj in projects %}
+  <div class="entry">
+    <div class="entry-header">
+      <div class="entry-left">
+        <div class="role">
+          {{ proj.title }}
+          {% if proj.link %}&nbsp;<a href="https://{{ proj.link }}" style="font-weight:400;font-size:9pt;color:#2563eb;">↗ {{ proj.link }}</a>{% endif %}
+        </div>
+        {% if proj.stack %}<div class="org">{{ proj.stack }}</div>{% endif %}
+      </div>
+      {% if proj.duration %}<div class="entry-right">{{ proj.duration }}</div>{% endif %}
+    </div>
+    {% if proj.description %}
+    <ul>{% for b in proj.description %}<li>{{ b }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── TECHNICAL SKILLS ── -->
+{% if technical_skills %}
+<div class="section">
+  <div class="section-title">Technical Skills</div>
+  <div class="skills-grid">
+    {% for category, items in technical_skills.items() %}
+    {% if items %}
+    <div class="skill-row">
+      <span class="skill-cat">{{ category }}:</span>
+      <span class="skill-vals">{{ items | join(', ') }}</span>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ── CERTIFICATIONS ── -->
+{% if certifications %}
+<div class="section">
+  <div class="section-title">Certifications</div>
+  <ul class="cert-list">
+    {% for cert in certifications %}
+    <li>
+      {% if cert is mapping %}{{ cert.name }}{% if cert.issuer %} — {{ cert.issuer }}{% endif %}{% if cert.year %} ({{ cert.year }}){% endif %}
+      {% else %}{{ cert }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+</body>
+</html>

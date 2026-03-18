@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>New Job Match — PathWeaver</title>
+<style>
+  body { margin:0; padding:0; background:#f0f4f8; font-family:'Segoe UI',Arial,sans-serif; }
+  .wrapper { max-width:580px; margin:32px auto; background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,.10); }
+
+  /* Header */
+  .header { background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%); padding:32px 36px; text-align:center; }
+  .header img { width:42px; margin-bottom:10px; }
+  .header h1 { color:#fff; font-size:22px; font-weight:700; margin:0; letter-spacing:.3px; }
+  .header p  { color:#bfdbfe; font-size:13px; margin:6px 0 0; }
+
+  /* Score badge */
+  .score-section { text-align:center; padding:28px 36px 10px; }
+  .score-badge {
+    display:inline-block;
+    background:linear-gradient(135deg,#1e3a8a,#2563eb);
+    color:#fff; font-size:38px; font-weight:800;
+    width:100px; height:100px; line-height:100px;
+    border-radius:50%; box-shadow:0 4px 16px rgba(37,99,235,.35);
+    margin-bottom:8px;
+  }
+  .score-label { color:#6b7280; font-size:13px; margin:0; }
+
+  /* Job card */
+  .job-card { margin:16px 36px; background:#f8faff; border:1px solid #bfdbfe; border-radius:10px; padding:18px 20px; }
+  .job-title { font-size:16px; font-weight:700; color:#1e3a8a; margin:0 0 4px; }
+  .job-company { font-size:13px; color:#4b5563; margin:0 0 10px; }
+  .job-meta { display:flex; flex-wrap:wrap; gap:10px; }
+  .job-meta span { font-size:11px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:20px; padding:3px 10px; }
+
+  /* Sections */
+  .section { padding:16px 36px; }
+  .section h3 { font-size:13px; font-weight:700; color:#1e3a8a; text-transform:uppercase; letter-spacing:.6px; margin:0 0 10px; border-bottom:1px solid #e5e7eb; padding-bottom:6px; }
+  .pill-group { display:flex; flex-wrap:wrap; gap:6px; }
+  .pill { font-size:11px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:20px; padding:3px 10px; }
+  .pill.missing { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
+  .pill.rec     { background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; }
+  .summary-box  { background:#f8faff; border-left:3px solid #2563eb; border-radius:4px; padding:12px 14px; font-size:13px; color:#374151; line-height:1.55; }
+
+  /* CTA */
+  .cta-section { text-align:center; padding:20px 36px 28px; }
+  .cta-btn {
+    display:inline-block; background:linear-gradient(135deg,#1e3a8a,#2563eb);
+    color:#fff; font-size:14px; font-weight:600;
+    padding:13px 36px; border-radius:8px; text-decoration:none;
+    box-shadow:0 4px 14px rgba(37,99,235,.35);
+  }
+  .cta-note { font-size:11px; color:#9ca3af; margin-top:10px; }
+
+  /* Footer */
+  .footer { background:#f9fafb; border-top:1px solid #e5e7eb; padding:18px 36px; text-align:center; }
+  .footer p { font-size:11px; color:#9ca3af; margin:3px 0; }
+  .footer a { color:#2563eb; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🎯 New Job Match Found!</h1>
+    <p>PathWeaver found a job that matches your profile</p>
+  </div>
+
+  <!-- Match score -->
+  <div class="score-section">
+    <div class="score-badge">{{ match_score|int }}%</div>
+    <p class="score-label">Resume Match Score</p>
+  </div>
+
+  <!-- Job card -->
+  <div class="job-card">
+    <p class="job-title">{{ job_title }}</p>
+    <p class="job-company">{{ job_company }}</p>
+    <div class="job-meta">
+      {% if job_location %}<span>📍 {{ job_location }}</span>{% endif %}
+      {% if job_work_model %}<span>🏠 {{ job_work_model }}</span>{% endif %}
+      {% if job_source %}<span>🔍 {{ job_source }}</span>{% endif %}
+    </div>
+  </div>
+
+  <!-- Matching skills -->
+  {% if matching_skills %}
+  <div class="section">
+    <h3>✅ Your Matching Skills</h3>
+    <div class="pill-group">
+      {% for s in matching_skills %}<span class="pill">{{ s }}</span>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Missing skills -->
+  {% if missing_skills %}
+  <div class="section">
+    <h3>⚠️ Skills to Add</h3>
+    <div class="pill-group">
+      {% for s in missing_skills %}<span class="pill missing">{{ s }}</span>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- AI skill recommendations -->
+  {% if skill_recommendations %}
+  <div class="section">
+    <h3>💡 AI Skill Recommendations</h3>
+    <div class="pill-group">
+      {% for s in skill_recommendations %}<span class="pill rec">{{ s }}</span>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- AI summary recommendation -->
+  {% if summary_recommendations %}
+  <div class="section">
+    <h3>📝 Improved Professional Summary</h3>
+    <div class="summary-box">{{ summary_recommendations }}</div>
+  </div>
+  {% endif %}
+
+  <!-- Apply CTA -->
+  <div class="cta-section">
+    <a href="{{ job_url }}" class="cta-btn">View &amp; Apply for This Job →</a>
+    <p class="cta-note">Your AI-optimised resume is attached to this email.</p>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p>This email was sent by <strong>PathWeaver</strong> — your AI job assistant.</p>
+    <p>You're receiving this because a new job matched your profile with a score ≥ 80%.</p>
+    <p style="margin-top:8px;">
+      <a href="{{ dashboard_url }}">View Dashboard</a> &nbsp;·&nbsp;
+      <a href="{{ settings_url }}">Manage Notifications</a>
+    </p>
+  </div>
+
+</div>
+</body>
+</html>
