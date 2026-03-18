@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export default function App() {
   return (
-    <>
-    <h1>its uzair</h1>
-    </>
+    <h1 className="text-4xl font-bold text-blue-600">
+      Tailwind is working 🚀
+    </h1>
   )
 }
 
-export default App
