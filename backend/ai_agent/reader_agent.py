@@ -50,7 +50,7 @@ class ReaderAgent:
                 You are an expert Resume Data Extraction Agent. Parse the resume text and extract structured information.
                 
                 Extract:
-                1. Contact Information: full name, email, phone, location, LinkedIn
+                1. Contact Information: full name, email, phone, location, LinkedIn and Github
                 2. Skills: technical and professional skills (max 15)
                 3. Experience: total years and each position (title, company, duration, description)
                 4. Education: degrees, institutions, years, field of study

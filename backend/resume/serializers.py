@@ -9,7 +9,7 @@ class ResumeDataSerializer(serializers.ModelSerializer):
     class Meta:
         model = ResumeData
         fields = [
-            'id', 'full_name', 'email', 'phone', 'location', 'linkedin_url',
+            'id', 'full_name', 'email', 'phone', 'location', 'linkedin_url', 'github_url',
             'skills', 'total_experience_years', 'professional_summary',
             'education', 'experience', 'certifications', 'languages', 'projects',
             'created_at', 'updated_at'

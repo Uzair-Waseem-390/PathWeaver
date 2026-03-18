@@ -23,6 +23,7 @@ class Contact(BaseModel):
     phone: Optional[str] = Field(None, description="Phone number")
     location: Optional[str] = Field(None, description="City/State/Location")
     linkedin: Optional[str] = Field(None, description="LinkedIn profile URL")
+    github: Optional[str] = Field(None, description="Github profile URL")
 
 class ResumeData(BaseModel):
     contact: Contact = Field(default_factory=Contact, description="Contact information")

@@ -74,6 +74,7 @@ def process_resume_task(self, resume_id):
                 'phone': resume_data.contact.phone if resume_data.contact else None,
                 'location': resume_data.contact.location if resume_data.contact else None,
                 'linkedin_url': resume_data.contact.linkedin if resume_data.contact else None,
+                'github_url': resume_data.contact.github if resume_data.contact else None,
                 'skills': resume_data.skills,
                 'total_experience_years': resume_data.experience.total_years if resume_data.experience else None,
                 'professional_summary': resume_data.summary,

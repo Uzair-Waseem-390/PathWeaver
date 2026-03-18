@@ -75,6 +75,7 @@ class ResumeData(models.Model):
     phone = models.CharField(max_length=50, blank=True, null=True)
     location = models.CharField(max_length=255, blank=True, null=True)
     linkedin_url = models.URLField(blank=True, null=True)
+    github_url =  models.URLField(blank=True, null=True)
     
     # Professional Information
     skills = models.JSONField(default=list, help_text="List of skills extracted from resume")
