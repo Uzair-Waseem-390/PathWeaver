@@ -188,7 +188,7 @@ const Register = () => {
             {/* Gemini API Key */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                Gemini API Key (Optional)
+                Gemini API Key *
               </label>
               <div className="relative">
                 <FiKey className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
@@ -204,7 +204,7 @@ const Register = () => {
             {/* Keywords */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                Job Keywords
+                Job Keywords *
               </label>
               <div className="flex space-x-2">
                 <input
@@ -315,7 +315,7 @@ const Register = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Scraping Frequency (minutes)
+                  Job Source Frequency (minutes)
                 </label>
                 <input
                   type="number"
