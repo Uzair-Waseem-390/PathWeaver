@@ -15,6 +15,11 @@ import JobDashboard from './pages/JobDashboard';
 import MailerDashboard from './pages/MailerDashboard';
 import Notifications from './pages/Notifications';
 
+// Legal pages
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfService from './pages/TermsOfService';
+import CookiePolicy from './pages/CookiePolicy';
+
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
@@ -25,7 +30,7 @@ function App() {
       <AuthProvider>
         <NotificationProvider>
           <Router>
-            <Toaster 
+            <Toaster
               position="top-right"
               toastOptions={{
                 duration: 4000,
@@ -35,16 +40,10 @@ function App() {
                   border: '1px solid #333',
                 },
                 success: {
-                  iconTheme: {
-                    primary: '#10b981',
-                    secondary: '#fff',
-                  },
+                  iconTheme: { primary: '#10b981', secondary: '#fff' },
                 },
                 error: {
-                  iconTheme: {
-                    primary: '#ef4444',
-                    secondary: '#fff',
-                  },
+                  iconTheme: { primary: '#ef4444', secondary: '#fff' },
                 },
               }}
             />
@@ -53,7 +52,12 @@ function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              
+
+              {/* Legal Pages — public, no auth required */}
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/cookies" element={<CookiePolicy />} />
+
               {/* Protected Routes with Layout */}
               <Route element={<ProtectedRoute />}>
                 <Route element={<Layout />}>
@@ -65,8 +69,8 @@ function App() {
                   <Route path="/notifications" element={<Notifications />} />
                 </Route>
               </Route>
-              
-              {/* Catch all - redirect to landing page */}
+
+              {/* Catch all */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Router>

@@ -13,8 +13,10 @@ import {
 // ─── Reusable gradient button ────────────────────────────────────
 const GradientBtn = ({ to, children, className = '' }) => (
   <Link to={to} className={`group relative inline-flex ${className}`}>
-    <span className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 opacity-70 blur transition duration-300 group-hover:opacity-100" />
-    <span className="relative flex items-center gap-2 rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white">
+    {/* Glow only appears on hover — opacity-0 at rest, full on hover */}
+    <span className="absolute -inset-1 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 opacity-0 blur-lg transition-all duration-300 group-hover:opacity-80" />
+    {/* Subtle border always visible so button has a clear shape */}
+    <span className="relative flex items-center gap-2 rounded-xl border border-indigo-500/40 bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-3 text-sm font-semibold text-white transition-all duration-200 group-hover:from-indigo-500 group-hover:to-purple-500">
       {children}
     </span>
   </Link>
@@ -396,10 +398,16 @@ const LandingPage = () => {
             className="mt-12 flex flex-col items-center gap-3"
           >
             <div className="flex -space-x-2">
-              {[44, 32, 68, 12, 25].map(n => (
+              {[
+                'https://randomuser.me/api/portraits/women/44.jpg',
+                'https://randomuser.me/api/portraits/men/32.jpg',
+                'https://randomuser.me/api/portraits/women/68.jpg',
+                'https://randomuser.me/api/portraits/men/12.jpg',
+                'https://randomuser.me/api/portraits/women/25.jpg',
+              ].map((src, i) => (
                 <img
-                  key={n}
-                  src={`https://randomuser.me/api/portraits/lego/${n % 8}.jpg`}
+                  key={i}
+                  src={src}
                   alt=""
                   className="h-9 w-9 rounded-full border-2 border-slate-900 object-cover"
                 />
@@ -808,11 +816,9 @@ const LandingPage = () => {
             <div>
               <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">Legal</p>
               <ul className="space-y-2.5">
-                {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map(l => (
-                  <li key={l}>
-                    <a href="#" className="text-sm text-slate-500 transition hover:text-slate-300">{l}</a>
-                  </li>
-                ))}
+                <li><Link to="/privacy" className="text-sm text-slate-500 transition hover:text-slate-300">Privacy Policy</Link></li>
+                <li><Link to="/terms" className="text-sm text-slate-500 transition hover:text-slate-300">Terms of Service</Link></li>
+                <li><Link to="/cookies" className="text-sm text-slate-500 transition hover:text-slate-300">Cookie Policy</Link></li>
               </ul>
             </div>
 
