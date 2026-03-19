@@ -4,8 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FiMenu, 
   FiBell, 
-  FiSun, 
-  FiMoon,
   FiCheck,
   FiX,
   FiClock,
@@ -18,16 +16,21 @@ import {
   FiAlertCircle,
   FiInfo,
   FiTrash2,
-  FiCheckSquare
+  FiCheckSquare,
+  FiUpload,
+  FiDownload,
+  FiSend,
+  FiZap,
+  FiStar,
+  FiTrendingUp
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
 import { useNotifications } from '../contexts/NotificationContext';
 import { formatDistanceToNow } from 'date-fns';
+import toast from 'react-hot-toast';
 
 const Navbar = ({ sidebarOpen, setSidebarOpen }) => {
-  const { user } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
   const { 
     notifications, 
     unreadCount, 
@@ -69,29 +72,96 @@ const Navbar = ({ sidebarOpen, setSidebarOpen }) => {
       case 'info':
         return <FiInfo className="w-4 h-4 text-blue-400" />;
       default:
-        if (type?.includes('job')) return <FiBriefcase className="w-4 h-4 text-indigo-400" />;
-        if (type?.includes('resume')) return <FiFileText className="w-4 h-4 text-purple-400" />;
-        if (type?.includes('email')) return <FiMail className="w-4 h-4 text-pink-400" />;
-        if (type?.includes('task')) return <FiCpu className="w-4 h-4 text-orange-400" />;
+        // Resume events
+        if (type?.includes('resume_uploaded')) 
+          return <FiUpload className="w-4 h-4 text-purple-400" />;
+        if (type?.includes('resume_processed')) 
+          return <FiCheckCircle className="w-4 h-4 text-green-400" />;
+        if (type?.includes('resume_failed')) 
+          return <FiAlertCircle className="w-4 h-4 text-red-400" />;
+        if (type?.includes('resume_active')) 
+          return <FiStar className="w-4 h-4 text-yellow-400" />;
+        
+        // Job events
+        if (type?.includes('job_match')) 
+          return <FiBriefcase className="w-4 h-4 text-indigo-400" />;
+        if (type?.includes('scraper_run')) 
+          return <FiRefreshCw className="w-4 h-4 text-blue-400" />;
+        if (type?.includes('analysis_complete')) 
+          return <FiTrendingUp className="w-4 h-4 text-cyan-400" />;
+        
+        // Mailer events
+        if (type?.includes('email_sent')) 
+          return <FiSend className="w-4 h-4 text-pink-400" />;
+        if (type?.includes('build_complete')) 
+          return <FiDownload className="w-4 h-4 text-green-400" />;
+        if (type?.includes('build_failed')) 
+          return <FiAlertCircle className="w-4 h-4 text-red-400" />;
+        
+        // Task events
+        if (type?.includes('task_started')) 
+          return <FiCpu className="w-4 h-4 text-orange-400" />;
+        if (type?.includes('task_failed')) 
+          return <FiAlertCircle className="w-4 h-4 text-red-400" />;
+        
         return <FiInfo className="w-4 h-4 text-gray-400" />;
     }
+  };
+
+  const getNotificationColor = (type) => {
+    if (type?.includes('success') || type?.includes('processed') || type?.includes('complete') || type?.includes('sent'))
+      return 'bg-green-600/10 border-green-600/20';
+    if (type?.includes('error') || type?.includes('failed'))
+      return 'bg-red-600/10 border-red-600/20';
+    if (type?.includes('warning'))
+      return 'bg-yellow-600/10 border-yellow-600/20';
+    if (type?.includes('info') || type?.includes('started'))
+      return 'bg-blue-600/10 border-blue-600/20';
+    return 'bg-gray-600/10 border-gray-600/20';
+  };
+
+  const getNotificationBadgeColor = (type) => {
+    if (type?.includes('success') || type?.includes('processed') || type?.includes('complete') || type?.includes('sent'))
+      return 'bg-green-600/20 text-green-400';
+    if (type?.includes('error') || type?.includes('failed'))
+      return 'bg-red-600/20 text-red-400';
+    if (type?.includes('warning'))
+      return 'bg-yellow-600/20 text-yellow-400';
+    if (type?.includes('info') || type?.includes('started'))
+      return 'bg-blue-600/20 text-blue-400';
+    return 'bg-gray-600/20 text-gray-400';
+  };
+
+  const formatNotificationType = (type) => {
+    if (!type) return 'General';
+    return type
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   };
 
   const handleNotificationClick = (notification) => {
     markAsRead(notification.id);
     
     // Navigate based on notification type
-    if (notification.details?.type === 'job_match') {
-      navigate('/jobs');
-    } else if (notification.details?.type === 'resume_processed') {
+    if (notification.details?.type?.includes('resume')) {
       navigate('/resumes');
-    } else if (notification.details?.type === 'email_sent') {
-      navigate('/mailer?tab=logs');
-    } else if (notification.details?.type === 'build_complete') {
-      navigate('/mailer?tab=built');
+    } else if (notification.details?.type?.includes('job') || notification.details?.type?.includes('scraper') || notification.details?.type?.includes('analysis')) {
+      navigate('/jobs');
+    } else if (notification.details?.type?.includes('email') || notification.details?.type?.includes('build')) {
+      navigate('/mailer');
     }
     
     setShowNotifications(false);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/login');
+    } catch (error) {
+      toast.error('Failed to logout');
+    }
   };
 
   return (
@@ -119,20 +189,6 @@ const Navbar = ({ sidebarOpen, setSidebarOpen }) => {
 
         {/* Right section */}
         <div className="flex items-center space-x-3">
-          {/* Theme Toggle */}
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={toggleTheme}
-            className="p-2 rounded-lg hover:bg-gray-700/50 text-gray-400 hover:text-white transition-colors relative group"
-            aria-label="Toggle theme"
-          >
-            {isDark ? <FiSun size={20} /> : <FiMoon size={20} />}
-            <span className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-              {isDark ? 'Light mode' : 'Dark mode'}
-            </span>
-          </motion.button>
-
           {/* Notifications */}
           <div className="relative" ref={notificationRef}>
             <motion.button
@@ -229,23 +285,96 @@ const Navbar = ({ sidebarOpen, setSidebarOpen }) => {
                               {getNotificationIcon(notif.type)}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className={`text-sm ${
-                                !notif.read ? 'text-white font-medium' : 'text-gray-300'
-                              }`}>
-                                {notif.message}
-                              </p>
+                              <div className="flex items-center justify-between">
+                                <p className={`text-sm ${
+                                  !notif.read ? 'text-white font-medium' : 'text-gray-300'
+                                }`}>
+                                  {notif.message}
+                                </p>
+                                <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${getNotificationBadgeColor(notif.type)}`}>
+                                  {formatNotificationType(notif.type)}
+                                </span>
+                              </div>
                               <div className="flex items-center space-x-2 mt-1">
                                 <FiClock className="w-3 h-3 text-gray-500" />
                                 <span className="text-xs text-gray-500">
                                   {formatDistanceToNow(new Date(notif.time), { addSuffix: true })}
                                 </span>
                               </div>
-                              {notif.details?.score && (
-                                <span className="inline-block mt-2 px-2 py-0.5 bg-green-600/20 text-green-400 text-xs rounded-full">
-                                  {notif.details.score}% Match
-                                </span>
+                              
+                              {/* Notification Details */}
+                              {notif.details && Object.keys(notif.details).length > 0 && (
+                                <div className="mt-2 space-y-1">
+                                  {notif.details.resumeTitle && (
+                                    <p className="text-xs text-gray-400">
+                                      Resume: <span className="text-gray-300">{notif.details.resumeTitle}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.jobTitle && (
+                                    <p className="text-xs text-gray-400">
+                                      Job: <span className="text-gray-300">{notif.details.jobTitle}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.company && (
+                                    <p className="text-xs text-gray-400">
+                                      Company: <span className="text-gray-300">{notif.details.company}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.score && (
+                                    <p className="text-xs">
+                                      <span className={`inline-block px-2 py-0.5 rounded-full ${
+                                        notif.details.score >= 80 ? 'bg-green-600/20 text-green-400' :
+                                        notif.details.score >= 60 ? 'bg-yellow-600/20 text-yellow-400' :
+                                        'bg-gray-600/20 text-gray-400'
+                                      }`}>
+                                        {notif.details.score}% Match
+                                      </span>
+                                    </p>
+                                  )}
+                                  {notif.details.source && (
+                                    <p className="text-xs text-gray-400">
+                                      Source: <span className="text-gray-300">{notif.details.source}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.jobsFound && (
+                                    <p className="text-xs text-gray-400">
+                                      Jobs Found: <span className="text-gray-300">{notif.details.jobsFound}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.jobsAnalyzed && (
+                                    <p className="text-xs text-gray-400">
+                                      Jobs Analyzed: <span className="text-gray-300">{notif.details.jobsAnalyzed}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.highScoreCount && (
+                                    <p className="text-xs text-gray-400">
+                                      High Score: <span className="text-green-400">{notif.details.highScoreCount}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.templateName && (
+                                    <p className="text-xs text-gray-400">
+                                      Template: <span className="text-gray-300">{notif.details.templateName}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.recipient && (
+                                    <p className="text-xs text-gray-400">
+                                      To: <span className="text-gray-300">{notif.details.recipient}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.taskName && (
+                                    <p className="text-xs text-gray-400">
+                                      Task: <span className="text-gray-300">{notif.details.taskName}</span>
+                                    </p>
+                                  )}
+                                  {notif.details.error && (
+                                    <p className="text-xs text-red-400">
+                                      Error: {notif.details.error}
+                                    </p>
+                                  )}
+                                </div>
                               )}
                             </div>
+                            
                             {!notif.read && (
                               <button
                                 onClick={(e) => {
@@ -343,14 +472,24 @@ const Navbar = ({ sidebarOpen, setSidebarOpen }) => {
                       <FiCpu size={16} />
                       <span className="text-sm">Settings</span>
                     </Link>
+                    <Link
+                      to="/notifications"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-gray-700/50 text-gray-300 hover:text-white transition-colors"
+                    >
+                      <FiBell size={16} />
+                      <span className="text-sm">Notifications</span>
+                      {unreadCount > 0 && (
+                        <span className="ml-auto px-2 py-0.5 bg-red-500 text-white text-xs rounded-full">
+                          {unreadCount}
+                        </span>
+                      )}
+                    </Link>
                   </div>
 
                   <div className="border-t border-gray-700 p-2">
                     <button
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        // Add logout logic here
-                      }}
+                      onClick={handleLogout}
                       className="w-full flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-red-600/20 text-red-400 hover:text-red-300 transition-colors"
                     >
                       <FiX size={16} />

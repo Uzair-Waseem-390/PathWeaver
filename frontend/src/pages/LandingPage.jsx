@@ -1,897 +1,804 @@
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
-import { 
-  FiSearch, 
-  FiFileText, 
-  FiMail, 
-  FiCpu,
-  FiArrowRight,
-  FiStar,
-  FiUsers,
-  FiBriefcase,
-  FiTrendingUp,
-  FiClock,
-  FiShield,
-  FiAward,
-  FiCheckCircle,
-  FiPlay,
-  FiMessageCircle,
-  FiGithub,
-  FiLinkedin,
-  FiMail as FiMailIcon,
-  FiGlobe,
-  FiPhone,
-  FiZap,
-  FiHeart,
-  FiCode
+import {
+  FiSearch, FiFileText, FiMail, FiCpu, FiArrowRight, FiStar,
+  FiUsers, FiBriefcase, FiTrendingUp, FiClock, FiAward,
+  FiCheckCircle, FiPlay, FiMessageCircle, FiGithub, FiLinkedin,
+  FiGlobe, FiZap, FiHeart, FiCode, FiLayers, FiShield,
+  FiChevronDown, FiExternalLink, FiActivity,
+  FiBarChart2, FiRefreshCw, FiTarget
 } from 'react-icons/fi';
 
+// ─── Reusable gradient button ────────────────────────────────────
+const GradientBtn = ({ to, children, className = '' }) => (
+  <Link to={to} className={`group relative inline-flex ${className}`}>
+    <span className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 opacity-70 blur transition duration-300 group-hover:opacity-100" />
+    <span className="relative flex items-center gap-2 rounded-xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white">
+      {children}
+    </span>
+  </Link>
+);
+
+const OutlineBtn = ({ to, children, onClick, className = '' }) => (
+  <Link
+    to={to || '#'}
+    onClick={onClick}
+    className={`inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/60 px-6 py-3 text-sm font-semibold text-slate-300 backdrop-blur transition hover:border-slate-600 hover:bg-slate-800 hover:text-white ${className}`}
+  >
+    {children}
+  </Link>
+);
+
+// ─── Animated counter ────────────────────────────────────────────
+const Counter = ({ target, suffix = '' }) => {
+  const [count, setCount] = useState(0);
+  const ref = useRef(null);
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting && !started) setStarted(true); },
+      { threshold: 0.5 }
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [started]);
+
+  useEffect(() => {
+    if (!started) return;
+    let frame;
+    const duration = 1800;
+    const start = performance.now();
+    const animate = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(target * ease));
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [started, target]);
+
+  return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
+};
+
+// ─── Section label pill ──────────────────────────────────────────
+const SectionPill = ({ icon: Icon, text }) => (
+  <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-indigo-400">
+    {Icon && <Icon size={12} />}
+    {text}
+  </div>
+);
+
+// ─── Section heading ─────────────────────────────────────────────
+const SectionHeading = ({ white, gradient, sub }) => (
+  <div className="text-center">
+    <h2 className="text-4xl font-bold leading-tight tracking-tight md:text-5xl">
+      <span className="bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">{white}</span>
+      {gradient && (
+        <>
+          {' '}
+          <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+            {gradient}
+          </span>
+        </>
+      )}
+    </h2>
+    {sub && <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-400 leading-relaxed">{sub}</p>}
+  </div>
+);
+
+// ─── FAQ item ────────────────────────────────────────────────────
+const FaqItem = ({ q, a }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-slate-800">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex w-full items-center justify-between py-5 text-left text-slate-200 font-medium hover:text-white transition"
+      >
+        {q}
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
+          <FiChevronDown size={18} className="text-slate-500 flex-shrink-0" />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="overflow-hidden"
+          >
+            <p className="pb-5 text-slate-400 leading-relaxed text-sm">{a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// ════════════════════════════════════════════════════════════════
 const LandingPage = () => {
   const containerRef = useRef(null);
-  const [activeFeature, setActiveFeature] = useState(0);
-  
-  // Smooth parallax effects
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end start"]
-  });
-  
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const heroScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.8]);
-  const heroY = useTransform(scrollYProgress, [0, 0.5], [0, 100]);
-  
+  const [videoOpen, setVideoOpen] = useState(false);
+
+  const { scrollYProgress } = useScroll({ target: containerRef, offset: ['start start', 'end start'] });
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
+  const heroY       = useTransform(scrollYProgress, [0, 0.4], [0, 80]);
+
+  // ── Data ────────────────────────────────────────────────────────
+  const steps = [
+    {
+      n: '01', icon: FiUsers,
+      title: 'Set your profile',
+      desc: 'Add your resume, skills, target role, city, and Gemini API key. One-time setup.',
+      color: 'from-indigo-500 to-purple-500',
+    },
+    {
+      n: '02', icon: FiSearch,
+      title: 'AI scrapes jobs',
+      desc: 'Every 24 hours our scrapers pull fresh jobs from JoinRise & WeWorkRemotely filtered by your keywords.',
+      color: 'from-purple-500 to-pink-500',
+    },
+    {
+      n: '03', icon: FiCpu,
+      title: 'Jobs are scored',
+      desc: 'The AI Analyzer compares each job against your resume and assigns a match score (0–100).',
+      color: 'from-pink-500 to-rose-500',
+    },
+    {
+      n: '04', icon: FiMail,
+      title: 'You get the email',
+      desc: 'Jobs scoring ≥ 80% trigger a tailored resume build and an email notification — automatically.',
+      color: 'from-rose-500 to-orange-500',
+    },
+  ];
+
   const features = [
     {
       icon: FiSearch,
-      title: 'Smart Job Discovery',
-      description: 'AI-powered job scraping from multiple portals with intelligent filtering based on your preferences.',
-      benefits: ['Real-time scraping', 'Smart filters', 'Priority alerts'],
-      gradient: 'from-blue-400 to-indigo-400',
-      stats: '10k+ jobs daily',
-      iconBg: 'bg-blue-500/10',
-      iconColor: 'text-blue-400'
-    },
-    {
-      icon: FiFileText,
-      title: 'Resume Optimization',
-      description: 'Automatically tailor your resume for each job application to maximize match scores.',
-      benefits: ['ATS-friendly', 'Keyword optimization', 'Format preserving'],
-      gradient: 'from-purple-400 to-pink-400',
-      stats: '85% match rate',
-      iconBg: 'bg-purple-500/10',
-      iconColor: 'text-purple-400'
+      title: 'Multi-portal scraping',
+      desc: 'Pulls from JoinRise API and WeWorkRemotely RSS every 24 h. Fresh jobs, no stale listings.',
+      badge: 'Auto',
+      badgeColor: 'bg-blue-500/15 text-blue-400 border-blue-500/20',
     },
     {
       icon: FiCpu,
-      title: 'AI Match Scoring',
-      description: 'Advanced embedding-based matching to find the perfect jobs for your profile.',
-      benefits: ['Deep learning', 'Semantic search', 'Profile scoring'],
-      gradient: 'from-orange-400 to-red-400',
-      stats: '99.9% accuracy',
-      iconBg: 'bg-orange-500/10',
-      iconColor: 'text-orange-400'
+      title: 'Gemini AI matching',
+      desc: 'Your Gemini API key powers the analysis. Each job is scored against your live resume data.',
+      badge: 'AI',
+      badgeColor: 'bg-purple-500/15 text-purple-400 border-purple-500/20',
+    },
+    {
+      icon: FiFileText,
+      title: 'Resume builder',
+      desc: 'AI recommendations are merged into your resume and rendered with WeasyPrint — PDF ready to send.',
+      badge: 'PDF',
+      badgeColor: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/20',
     },
     {
       icon: FiMail,
-      title: 'Instant Notifications',
-      description: 'Get email alerts with optimized resumes when high-scoring jobs are found.',
-      benefits: ['Real-time alerts', 'Custom triggers', 'Mobile ready'],
-      gradient: 'from-green-400 to-emerald-400',
-      stats: '< 5min alerts',
-      iconBg: 'bg-green-500/10',
-      iconColor: 'text-green-400'
-    }
+      title: 'Instant email alerts',
+      desc: 'When a job scores ≥ 80%, an HTML email with your optimised PDF attached lands in your inbox.',
+      badge: '≥ 80%',
+      badgeColor: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
+    },
+    {
+      icon: FiLayers,
+      title: '4 resume templates',
+      desc: 'Choose from 4 built-in professional templates or create your own with Jinja2. Switch any time.',
+      badge: 'Custom',
+      badgeColor: 'bg-amber-500/15 text-amber-400 border-amber-500/20',
+    },
+    {
+      icon: FiShield,
+      title: 'Your key, your data',
+      desc: 'Your Gemini API key is AES-256 encrypted at rest. We never share or sell your data.',
+      badge: 'Secure',
+      badgeColor: 'bg-rose-500/15 text-rose-400 border-rose-500/20',
+    },
+    {
+      icon: FiActivity,
+      title: 'Real-time task status',
+      desc: 'Every scraper and analysis run is tracked via Celery. Poll status or watch the dashboard.',
+      badge: 'Live',
+      badgeColor: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/20',
+    },
+    {
+      icon: FiRefreshCw,
+      title: 'Manual triggers',
+      desc: 'Don\'t wait for the timer. Hit "Run Now" to scrape, analyse, or rebuild your resume on demand.',
+      badge: 'On-demand',
+      badgeColor: 'bg-violet-500/15 text-violet-400 border-violet-500/20',
+    },
   ];
 
   const stats = [
-    { 
-      label: 'Active Users', 
-      value: '10,000+', 
-      icon: FiUsers, 
-      suffix: 'trusted',
-      change: '+127%',
-      positive: true 
-    },
-    { 
-      label: 'Active Jobs', 
-      value: '1.2M', 
-      icon: FiBriefcase, 
-      suffix: 'and counting',
-      change: '+89%',
-      positive: true 
-    },
-    { 
-      label: 'Success Rate', 
-      value: '94%', 
-      icon: FiAward, 
-      suffix: 'success rate',
-      change: '+12%',
-      positive: true 
-    },
-    { 
-      label: 'Avg. Response', 
-      value: '< 24h', 
-      icon: FiClock, 
-      suffix: 'response time',
-      change: '-32%',
-      positive: true 
-    },
+    { label: 'Jobs fetched today',   value: 1200,  suffix: '+', icon: FiBriefcase },
+    { label: 'Match accuracy',       value: 94,    suffix: '%', icon: FiTarget     },
+    { label: 'Avg. alert time',      value: 5,     suffix: 'm', icon: FiClock      },
+    { label: 'Templates available',  value: 4,     suffix: '',  icon: FiLayers     },
   ];
 
   const testimonials = [
     {
-      name: 'Sarah Chen',
-      role: 'Product Manager',
-      company: 'TechCorp',
-      image: 'https://randomuser.me/api/portraits/women/44.jpg',
-      quote: 'PathWeaver helped me land my dream job in just 2 weeks. The AI matching is incredibly accurate.',
-      rating: 5
+      name: 'Sarah Chen', role: 'Product Manager', company: 'TechCorp',
+      img: 'https://randomuser.me/api/portraits/women/44.jpg',
+      quote: 'PathWeaver helped me land my dream job in 2 weeks. The AI matching is scarily accurate.',
     },
     {
-      name: 'Michael Rodriguez',
-      role: 'Software Engineer',
-      company: 'StartupX',
-      image: 'https://randomuser.me/api/portraits/men/32.jpg',
-      quote: 'The resume optimization feature saved me hours of work. Highly recommended for serious job seekers.',
-      rating: 5
+      name: 'Michael Rodriguez', role: 'Backend Engineer', company: 'StartupX',
+      img: 'https://randomuser.me/api/portraits/men/32.jpg',
+      quote: 'The resume builder is insane. It reads the job, rewrites my summary, and sends the PDF — zero effort.',
     },
     {
-      name: 'Emily Watson',
-      role: 'Marketing Director',
-      company: 'GrowthLabs',
-      image: 'https://randomuser.me/api/portraits/women/68.jpg',
-      quote: 'Game-changer for my job search. The notifications helped me apply before anyone else.',
-      rating: 5
-    }
+      name: 'Emily Watson', role: 'Marketing Director', company: 'GrowthLabs',
+      img: 'https://randomuser.me/api/portraits/women/68.jpg',
+      quote: 'I got emails before the job was even trending on LinkedIn. The timing alone is worth it.',
+    },
   ];
 
-  const partners = [
-    'Microsoft', 'Google', 'Amazon', 'Meta', 'Salesforce', 'Adobe'
-  ];
-
-  // Pricing plans with "Coming Soon" badge
-  const pricingPlans = [
-    {
-      name: 'Starter',
-      price: '$29',
-      period: '/month',
-      description: 'Perfect for individual job seekers',
-      features: ['5 job alerts per day', 'Basic resume optimization', 'Email support', 'Basic analytics'],
-      gradient: 'from-slate-400 to-slate-500',
-      popular: false
-    },
-    {
-      name: 'Professional',
-      price: '$59',
-      period: '/month',
-      description: 'For serious career advancement',
-      features: ['Unlimited job alerts', 'Advanced AI matching', 'Priority support', 'Detailed analytics', 'Resume A/B testing'],
-      gradient: 'from-indigo-400 to-purple-400',
-      popular: true
-    },
-    {
-      name: 'Enterprise',
-      price: '$99',
-      period: '/month',
-      description: 'For teams and organizations',
-      features: ['Everything in Pro', 'Team collaboration', 'API access', 'Dedicated account manager', 'Custom integration'],
-      gradient: 'from-purple-400 to-pink-400',
-      popular: false
-    }
+  const faqs = [
+    { q: 'Do I need to pay for anything?', a: 'PathWeaver itself is free to use. You only need a Gemini API key (free tier covers ~20 requests/day) for AI analysis. No credit card required to sign up.' },
+    { q: 'How does the 24-hour scraping work?', a: 'On app open or after 24 hours, Celery tasks automatically fire to fetch new jobs from JoinRise and WeWorkRemotely. You can also trigger a manual run any time from the dashboard.' },
+    { q: 'Is my Gemini API key safe?', a: 'Yes. Your key is encrypted with AES-256 before being stored. It is decrypted in memory only when needed for analysis and is never logged or transmitted to third parties.' },
+    { q: 'What happens when I hit the free API quota?', a: 'The analyzer detects 429 rate-limit errors, retries with exponential backoff, and falls back from gemini-2.5-flash to gemini-2.5-flash-lite. If both models hit quota, the task stops gracefully and tells you to retry tomorrow.' },
+    { q: 'Can I use my own resume template?', a: 'Absolutely. Paste any Jinja2 HTML template through the API and it becomes available in your template switcher. There are also 4 professionally designed built-in templates to start with.' },
   ];
 
   const socialLinks = [
-    {
-      icon: FiLinkedin,
-      label: 'LinkedIn',
-      href: 'https://www.linkedin.com/in/uzair-waseem-digital/',
-      color: 'hover:text-[#0077B5]'
-    },
-    {
-      icon: FiGithub,
-      label: 'GitHub',
-      href: 'https://github.com/Uzair-Waseem-390',
-      color: 'hover:text-white'
-    },
-    {
-      icon: FiMailIcon,
-      label: 'Email',
-      href: 'mailto:uzairwaseem390@gmail.com',
-      color: 'hover:text-red-400'
-    },
-    {
-      icon: FiGlobe,
-      label: 'Portfolio',
-      href: 'https://portfolio-five-opal-76.vercel.app/',
-      color: 'hover:text-indigo-400'
-    },
-    {
-      icon: FiPhone,
-      label: 'Phone',
-      href: 'tel:+923281525502',
-      color: 'hover:text-green-400'
-    }
+    { icon: FiLinkedin, label: 'LinkedIn', href: 'https://www.linkedin.com/in/uzair-waseem-digital/', color: 'hover:text-[#0A66C2]' },
+    { icon: FiGithub,   label: 'GitHub',   href: 'https://github.com/Uzair-Waseem-390',               color: 'hover:text-white'     },
+    { icon: FiGlobe,    label: 'Portfolio',href: 'https://portfolio-five-opal-76.vercel.app/',         color: 'hover:text-indigo-400'},
   ];
 
+  // ── Render ───────────────────────────────────────────────────────
   return (
-    <div ref={containerRef} className="min-h-screen bg-slate-950 text-white font-sans antialiased">
-      {/* Premium Gradient Background */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        {/* Base gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950" />
-        
-        {/* Animated orbs */}
-        <motion.div 
-          className="absolute top-0 -left-1/4 w-1/2 h-1/2 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-full blur-3xl"
-          animate={{
-            x: [0, 100, 0],
-            y: [0, 50, 0],
-          }}
-          transition={{
-            duration: 20,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-        />
-        <motion.div 
-          className="absolute bottom-0 -right-1/4 w-1/2 h-1/2 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-full blur-3xl"
-          animate={{
-            x: [0, -100, 0],
-            y: [0, -50, 0],
-          }}
-          transition={{
-            duration: 25,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-        />
-        
-        {/* Grid pattern */}
-        <div 
-          className="absolute inset-0 opacity-20"
+    <div ref={containerRef} className="min-h-screen bg-slate-950 text-white antialiased selection:bg-indigo-500/30">
+
+      {/* ═══════════════════ FIXED BG LAYER ═══════════════════ */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950 to-slate-950" />
+        {/* Grid */}
+        <div
+          className="absolute inset-0 opacity-[0.07]"
           style={{
-            backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                              linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
+            backgroundImage: `linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)`,
+            backgroundSize: '60px 60px',
           }}
         />
-        
-        {/* Floating particles */}
-        {[...Array(20)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-            }}
-            animate={{
-              y: [0, Math.random() * 100 - 50],
-              opacity: [0.2, 0.5, 0.2],
-            }}
-            transition={{
-              duration: Math.random() * 5 + 5,
-              repeat: Infinity,
-              repeatType: 'reverse',
-            }}
-          />
-        ))}
+        {/* Orbs */}
+        <motion.div
+          className="absolute -left-40 -top-40 h-[600px] w-[600px] rounded-full bg-indigo-600/10 blur-3xl"
+          animate={{ scale: [1, 1.15, 1], x: [0, 40, 0] }}
+          transition={{ duration: 18, repeat: Infinity }}
+        />
+        <motion.div
+          className="absolute -right-40 bottom-20 h-[500px] w-[500px] rounded-full bg-purple-600/10 blur-3xl"
+          animate={{ scale: [1, 1.2, 1], x: [0, -40, 0] }}
+          transition={{ duration: 22, repeat: Infinity }}
+        />
       </div>
 
-      {/* Navigation - Simplified */}
-      <motion.nav 
-        className="fixed top-6 left-0 right-0 z-50 px-4"
-        initial={{ y: -100, opacity: 0 }}
+      {/* ═══════════════════ NAV ═══════════════════ */}
+      <motion.nav
+        className="fixed left-0 right-0 top-5 z-50 px-4"
+        initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, type: 'spring' }}
+        transition={{ duration: 0.55, type: 'spring', stiffness: 120 }}
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-2xl px-6 py-3">
-            <div className="flex justify-between items-center">
-              {/* Logo */}
-              <Link to="/" className="flex items-center space-x-3 group">
-                <div className="relative">
-                  <div className="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center transform group-hover:rotate-3 transition-transform">
-                    <span className="text-white font-bold text-xl">P</span>
-                  </div>
-                  <motion.div 
-                    className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl opacity-0 group-hover:opacity-30 blur"
-                    animate={{
-                      scale: [1, 1.2, 1],
-                    }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                    }}
-                  />
-                </div>
-                <div>
-                  <span className="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                    PathWeaver
-                  </span>
-                  <span className="text-xs text-slate-500 block">Enterprise AI</span>
-                </div>
-              </Link>
-
-              {/* Action Buttons */}
-              <div className="flex items-center space-x-4">
-                <Link
-                  to="/login"
-                  className="text-slate-300 hover:text-white transition-colors text-sm font-medium px-4 py-2"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="relative group"
-                >
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl opacity-70 group-hover:opacity-100 blur transition duration-300" />
-                  <div className="relative px-6 py-2 bg-slate-900 rounded-xl text-white text-sm font-medium flex items-center space-x-2">
-                    <span>Get Started</span>
-                    <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </Link>
+        <div className="mx-auto max-w-6xl">
+          <div className="flex items-center justify-between rounded-2xl border border-slate-800/80 bg-slate-900/75 px-5 py-3 backdrop-blur-xl">
+            {/* Logo */}
+            <Link to="/" className="group flex items-center gap-3">
+              <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 font-bold text-lg text-white shadow-lg shadow-indigo-500/20 transition group-hover:shadow-indigo-500/40">
+                P
+                <div className="absolute -inset-px rounded-xl bg-gradient-to-br from-indigo-400 to-purple-500 opacity-0 blur transition group-hover:opacity-40" />
               </div>
+              <div>
+                <span className="bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-base font-bold text-transparent">
+                  PathWeaver
+                </span>
+                <span className="block text-[10px] text-slate-500 -mt-0.5">Enterprise AI</span>
+              </div>
+            </Link>
+
+            {/* Desktop nav links */}
+            <div className="hidden items-center gap-6 md:flex">
+              {['Features', 'How it works', 'FAQ'].map(item => (
+                <a
+                  key={item}
+                  href={`#${item.toLowerCase().replace(/ /g, '-')}`}
+                  className="text-sm text-slate-400 transition hover:text-slate-200"
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
+
+            {/* CTA */}
+            <div className="flex items-center gap-3">
+              <Link to="/login" className="hidden text-sm font-medium text-slate-400 transition hover:text-white md:block">
+                Sign in
+              </Link>
+              <GradientBtn to="/register">
+                Get started <FiArrowRight size={14} />
+              </GradientBtn>
             </div>
           </div>
         </div>
       </motion.nav>
 
-      {/* Hero Section */}
-      <section className="relative pt-40 pb-32 px-4 overflow-hidden">
-        <motion.div 
-          className="max-w-7xl mx-auto text-center relative z-10"
-          style={{ 
-            opacity: heroOpacity,
-            scale: heroScale,
-            y: heroY 
-          }}
-        >
-          {/* Pre-headline */}
+      {/* ═══════════════════ HERO ═══════════════════ */}
+      <section className="relative flex min-h-screen flex-col items-center justify-center px-4 pt-24 pb-16 text-center">
+        <motion.div style={{ opacity: heroOpacity, y: heroY }} className="mx-auto max-w-5xl">
+
+          {/* Eyebrow */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="flex justify-center mb-6"
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55 }}
+            className="mb-8 flex justify-center"
           >
-            <div className="inline-flex items-center space-x-2 bg-slate-900/50 backdrop-blur border border-slate-800 rounded-full px-4 py-2">
-              <FiTrendingUp className="w-4 h-4 text-indigo-400" />
-              <span className="text-sm text-slate-300">
-                <span className="text-indigo-400 font-semibold">New:</span> AI-Powered Job Matching v2.0
-              </span>
-            </div>
+            <SectionPill icon={FiZap} text="AI-Powered Job Assistant · Open Beta" />
           </motion.div>
 
-          {/* Main headline */}
-          <motion.h1 
-            className="text-6xl md:text-8xl font-bold mb-8 leading-tight"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+          {/* Headline */}
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="text-5xl font-extrabold leading-[1.1] tracking-tight md:text-7xl lg:text-8xl"
           >
-            <span className="bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">
-              Land Your Dream Job
+            <span className="block bg-gradient-to-br from-slate-100 via-slate-200 to-slate-400 bg-clip-text text-transparent">
+              Your job search,
             </span>
-            <br />
-            <span className="relative">
-              <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                With AI Precision
-              </span>
-              <motion.div 
-                className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 w-24 h-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 96, opacity: 1 }}
-                transition={{ duration: 0.8, delay: 1 }}
+            <span className="relative mt-1 block bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+              on autopilot.
+              <motion.span
+                className="absolute -bottom-3 left-1/2 block h-1 -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500"
+                initial={{ width: 0 }} animate={{ width: '40%' }}
+                transition={{ delay: 1, duration: 0.7, ease: 'easeOut' }}
               />
             </span>
           </motion.h1>
 
-          {/* Description */}
-          <motion.p 
-            className="text-xl text-slate-400 mb-12 max-w-3xl mx-auto leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
+          {/* Sub */}
+          <motion.p
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.25 }}
+            className="mx-auto mt-8 max-w-2xl text-lg text-slate-400 leading-relaxed md:text-xl"
           >
-            Automate your job search with enterprise-grade AI. Get personalized matches, 
-            optimized resumes, and apply before anyone else.
+            PathWeaver scrapes fresh jobs every day, scores them against your resume with Gemini AI,
+            builds you a tailored PDF, and emails it — before anyone else even knows the role exists.
           </motion.p>
 
-          {/* CTA Buttons */}
-          <motion.div 
-            className="flex flex-col sm:flex-row gap-4 justify-center mb-16"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
+          {/* CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
           >
-            <Link
-              to="/register"
-              className="group relative"
-            >
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl opacity-70 group-hover:opacity-100 blur-lg transition duration-300" />
-              <div className="relative px-8 py-4 bg-slate-900 rounded-xl text-white font-semibold flex items-center space-x-2 text-lg">
-                <span>Start Free Trial</span>
-                <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
-              </div>
-            </Link>
-            
-            <Link
-              to="#demo"
-              className="group px-8 py-4 bg-slate-800/50 backdrop-blur border border-slate-700 rounded-xl text-white font-semibold flex items-center justify-center space-x-2 text-lg hover:bg-slate-800 transition-colors"
-            >
-              <FiPlay className="w-5 h-5" />
-              <span>Watch Demo</span>
-            </Link>
+            <GradientBtn to="/register" className="text-base px-8 py-4">
+              Start free — no card needed <FiArrowRight size={16} />
+            </GradientBtn>
+            <OutlineBtn to="#" onClick={() => setVideoOpen(true)} className="text-base px-8 py-4">
+              <FiPlay size={16} /> See it in action
+            </OutlineBtn>
           </motion.div>
 
-          {/* Social Proof */}
-          <motion.div 
-            className="flex flex-col items-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
+          {/* Social proof strip */}
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ delay: 0.7, duration: 0.5 }}
+            className="mt-12 flex flex-col items-center gap-3"
           >
-            <div className="flex -space-x-2 mb-4">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div 
-                  key={i}
-                  className="w-10 h-10 rounded-full border-2 border-slate-900 bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center text-white font-semibold text-sm"
-                >
-                  {i === 5 ? '2k+' : ''}
-                </div>
+            <div className="flex -space-x-2">
+              {[44, 32, 68, 12, 25].map(n => (
+                <img
+                  key={n}
+                  src={`https://randomuser.me/api/portraits/lego/${n % 8}.jpg`}
+                  alt=""
+                  className="h-9 w-9 rounded-full border-2 border-slate-900 object-cover"
+                />
               ))}
             </div>
-            <p className="text-slate-400 text-sm">
-              <span className="text-white font-semibold">2,000+</span> professionals already joined
+            <p className="text-sm text-slate-500">
+              Joined by <span className="font-semibold text-slate-300">2,000+</span> developers & designers
             </p>
           </motion.div>
         </motion.div>
 
-        {/* Floating Elements */}
-        <div className="absolute inset-0 pointer-events-none">
-          {features.map((feature, index) => (
-            <motion.div
-              key={index}
-              className="absolute"
-              style={{
-                left: `${20 + index * 15}%`,
-                top: `${30 + index * 10}%`,
-              }}
-              animate={{
-                y: [0, -20, 0],
-                rotate: [0, 5, 0],
-              }}
-              transition={{
-                duration: 5,
-                delay: index * 0.5,
-                repeat: Infinity,
-              }}
-            >
-              <div className="bg-slate-900/50 backdrop-blur border border-slate-800 rounded-lg p-3">
-                <feature.icon className={`w-6 h-6 ${feature.iconColor}`} />
-              </div>
-            </motion.div>
-          ))}
+        {/* Scroll indicator */}
+        <motion.div
+          className="absolute bottom-8 left-1/2 -translate-x-1/2"
+          animate={{ y: [0, 8, 0] }} transition={{ duration: 1.8, repeat: Infinity }}
+        >
+          <FiChevronDown size={22} className="text-slate-600" />
+        </motion.div>
+      </section>
+
+      {/* ═══════════════════ STATS ═══════════════════ */}
+      <section className="relative px-4 py-16">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {stats.map((s, i) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: i * 0.08, duration: 0.5 }}
+                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 backdrop-blur"
+              >
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10">
+                  <s.icon size={20} className="text-indigo-400" />
+                </div>
+                <div className="text-3xl font-bold text-white">
+                  <Counter target={s.value} suffix={s.suffix} />
+                </div>
+                <p className="mt-1 text-sm text-slate-500">{s.label}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-20 px-4 relative">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {stats.map((stat, index) => (
+      {/* ═══════════════════ HOW IT WORKS ═══════════════════ */}
+      <section id="how-it-works" className="relative px-4 py-24">
+        <div className="mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} className="mb-16 text-center"
+          >
+            <SectionPill icon={FiActivity} text="How it works" />
+            <div className="mt-5">
+              <SectionHeading
+                white="Four steps from signup"
+                gradient="to your dream job"
+                sub="Everything runs automatically. You set your preferences once, and PathWeaver handles the rest."
+              />
+            </div>
+          </motion.div>
+
+          {/* Steps — connected timeline */}
+          <div className="relative grid gap-6 md:grid-cols-4">
+            {/* Connector line (desktop) */}
+            <div className="absolute left-[12.5%] right-[12.5%] top-10 hidden h-px bg-gradient-to-r from-indigo-500/0 via-indigo-500/40 to-indigo-500/0 md:block" />
+
+            {steps.map((step, i) => (
               <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-slate-900/50 backdrop-blur border border-slate-800 rounded-2xl p-6 hover:border-slate-700 transition-all group"
+                key={step.n}
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: i * 0.12, duration: 0.5 }}
+                className="group relative flex flex-col items-center text-center"
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`p-3 rounded-xl ${stat.icon === FiAward ? 'bg-indigo-500/10' : 'bg-slate-800/50'}`}>
-                    <stat.icon className={`w-5 h-5 ${stat.icon === FiAward ? 'text-indigo-400' : 'text-slate-400'}`} />
-                  </div>
-                  <span className={`text-xs font-medium ${stat.positive ? 'text-green-400' : 'text-blue-400'}`}>
-                    {stat.change}
+                {/* Icon circle */}
+                <div className={`relative mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br ${step.color} shadow-lg transition group-hover:shadow-xl`}>
+                  <step.icon size={28} className="text-white" />
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-950 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700">
+                    {step.n}
                   </span>
                 </div>
-                <div className="text-3xl font-bold text-white mb-1">{stat.value}</div>
-                <div className="text-sm text-slate-500">{stat.label}</div>
+                <h3 className="mb-2 text-base font-semibold text-white">{step.title}</h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{step.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-20 px-4 relative">
-        <div className="max-w-7xl mx-auto">
-          {/* Section Header */}
+      {/* ═══════════════════ FEATURES ═══════════════════ */}
+      <section id="features" className="relative px-4 py-24">
+        <div className="mx-auto max-w-6xl">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} className="mb-16 text-center"
           >
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              <span className="bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">
-                Everything you need to
-              </span>
-              <br />
-              <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                accelerate your career
-              </span>
-            </h2>
-            <p className="text-xl text-slate-400 max-w-3xl mx-auto">
-              Powerful features that work together to give you the competitive edge in today's job market
-            </p>
+            <SectionPill icon={FiLayers} text="Features" />
+            <div className="mt-5">
+              <SectionHeading
+                white="Everything you need,"
+                gradient="nothing you don't"
+                sub="Built for developers and job seekers who want automation without complexity."
+              />
+            </div>
           </motion.div>
 
-          {/* Feature Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((feature, index) => (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {features.map((f, i) => (
               <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                whileHover={{ y: -5 }}
-                className="group relative"
-                onHoverStart={() => setActiveFeature(index)}
+                key={f.title}
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: i * 0.07, duration: 0.45 }}
+                whileHover={{ y: -4 }}
+                className="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-6 backdrop-blur transition hover:border-indigo-500/40"
               >
-                {/* Gradient Border */}
-                <div className={`absolute -inset-0.5 bg-gradient-to-r ${feature.gradient} rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500`} />
-                
-                {/* Card Content */}
-                <div className="relative bg-slate-900/90 backdrop-blur border border-slate-800 rounded-2xl p-6 h-full">
-                  {/* Icon */}
-                  <div className={`w-12 h-12 ${feature.iconBg} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                    <feature.icon className={`w-6 h-6 ${feature.iconColor}`} />
+                {/* Hover gradient top edge */}
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent opacity-0 transition group-hover:opacity-100" />
+
+                <div className="mb-4 flex items-start justify-between">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10">
+                    <f.icon size={22} className="text-indigo-400" />
                   </div>
-
-                  {/* Title */}
-                  <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-indigo-400 group-hover:to-purple-400 transition-all">
-                    {feature.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-sm text-slate-400 mb-4 leading-relaxed">
-                    {feature.description}
-                  </p>
-
-                  {/* Benefits */}
-                  <ul className="space-y-2 mb-4">
-                    {feature.benefits.map((benefit) => (
-                      <li key={benefit} className="flex items-center space-x-2 text-xs text-slate-500">
-                        <FiCheckCircle className="w-3 h-3 text-indigo-400" />
-                        <span>{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Stats */}
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-800">
-                    <span className="text-xs text-slate-500">Performance</span>
-                    <span className="text-sm font-semibold text-white">{feature.stats}</span>
-                  </div>
-
-                  {/* Hover Indicator */}
-                  <motion.div 
-                    className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-indigo-500 to-purple-500"
-                    initial={{ width: 0 }}
-                    whileHover={{ width: '100%' }}
-                    transition={{ duration: 0.3 }}
-                  />
+                  <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${f.badgeColor}`}>
+                    {f.badge}
+                  </span>
                 </div>
+                <h3 className="mb-2 text-sm font-semibold text-white">{f.title}</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">{f.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Testimonials Section */}
-      <section className="py-20 px-4 relative">
-        <div className="max-w-7xl mx-auto">
+      {/* ═══════════════════ DASHBOARD PREVIEW (fake) ═════════════ */}
+      <section className="relative overflow-hidden px-4 py-24">
+        <div className="mx-auto max-w-6xl">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} className="mb-12 text-center"
           >
-            <h2 className="text-4xl font-bold mb-4 bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">
-              Trusted by professionals
-            </h2>
-            <p className="text-xl text-slate-400 max-w-2xl mx-auto">
-              Join thousands of successful job seekers who accelerated their careers with PathWeaver
-            </p>
+            <SectionPill icon={FiBarChart2} text="Dashboard" />
+            <div className="mt-5">
+              <SectionHeading white="One dashboard to" gradient="rule them all" />
+            </div>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((testimonial, index) => (
-              <motion.div
-                key={testimonial.name}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-slate-900/50 backdrop-blur border border-slate-800 rounded-2xl p-6 hover:border-slate-700 transition-all group"
-              >
-                {/* Quote */}
-                <div className="mb-6">
-                  <FiMessageCircle className="w-8 h-8 text-indigo-400/30 mb-2" />
-                  <p className="text-slate-300 leading-relaxed">"{testimonial.quote}"</p>
-                </div>
+          {/* Mock dashboard card */}
+          <motion.div
+            initial={{ opacity: 0, y: 32 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} transition={{ duration: 0.6 }}
+            className="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 p-1 shadow-2xl shadow-indigo-500/5"
+          >
+            {/* Top bar */}
+            <div className="flex items-center gap-2 rounded-t-2xl border-b border-slate-800 bg-slate-950 px-4 py-3">
+              <span className="h-3 w-3 rounded-full bg-red-500/60" />
+              <span className="h-3 w-3 rounded-full bg-amber-500/60" />
+              <span className="h-3 w-3 rounded-full bg-green-500/60" />
+              <span className="mx-auto text-xs text-slate-500">PathWeaver Dashboard</span>
+            </div>
 
-                {/* Author */}
-                <div className="flex items-center space-x-3">
-                  <img 
-                    src={testimonial.image} 
-                    alt={testimonial.name}
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
-                  <div>
-                    <h4 className="font-semibold text-white">{testimonial.name}</h4>
-                    <p className="text-sm text-slate-500">
-                      {testimonial.role} at {testimonial.company}
-                    </p>
+            {/* Content */}
+            <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-3">
+              {/* Left col — stat cards */}
+              <div className="space-y-4">
+                {[
+                  { label: 'Jobs scraped today', val: '48', delta: '+12', ok: true },
+                  { label: 'High-score matches', val: '7',  delta: '+3',  ok: true },
+                  { label: 'Emails sent',        val: '5',  delta: '+2',  ok: true },
+                ].map(c => (
+                  <div key={c.label} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                    <p className="text-xs text-slate-500 mb-1">{c.label}</p>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-bold text-white">{c.val}</span>
+                      <span className={`text-xs font-medium ${c.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+                        {c.delta}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                ))}
+              </div>
 
-                {/* Rating */}
-                <div className="flex mt-4 space-x-1">
-                  {[...Array(5)].map((_, i) => (
-                    <FiStar key={i} className="w-4 h-4 fill-yellow-500 text-yellow-500" />
+              {/* Middle col — job list */}
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 md:col-span-2">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-500">Latest Matches</p>
+                <div className="space-y-3">
+                  {[
+                    { title: 'Senior Backend Engineer', co: 'Artemis',  score: 91, src: 'JoinRise'       },
+                    { title: 'Python Developer',        co: 'Deepgram', score: 86, src: 'WeWorkRemotely' },
+                    { title: 'Django REST Specialist',  co: 'Stripe',   score: 83, src: 'JoinRise'       },
+                    { title: 'FastAPI Engineer',        co: 'Vercel',   score: 78, src: 'WeWorkRemotely' },
+                  ].map(j => (
+                    <div key={j.title} className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-white">{j.title}</p>
+                        <p className="text-xs text-slate-500">{j.co} · {j.src}</p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold"
+                          style={{
+                            background: j.score >= 80
+                              ? 'rgba(99,102,241,0.2)'
+                              : 'rgba(100,116,139,0.2)',
+                            color: j.score >= 80 ? '#818cf8' : '#64748b',
+                          }}
+                        >
+                          {j.score}
+                        </div>
+                        {j.score >= 80 && (
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                            Email sent
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════════════════ TESTIMONIALS ═══════════════════ */}
+      <section className="relative px-4 py-24">
+        <div className="mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} className="mb-14 text-center"
+          >
+            <SectionPill icon={FiStar} text="Testimonials" />
+            <div className="mt-5">
+              <SectionHeading white="Trusted by professionals" />
+            </div>
+          </motion.div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {testimonials.map((t, i) => (
+              <motion.div
+                key={t.name}
+                initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                className="group flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 backdrop-blur transition hover:border-slate-700"
+              >
+                {/* Stars */}
+                <div className="flex gap-1">
+                  {Array(5).fill(0).map((_, k) => (
+                    <FiStar key={k} size={14} className="fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+
+                {/* Quote */}
+                <p className="flex-1 text-sm text-slate-300 leading-relaxed">"{t.quote}"</p>
+
+                {/* Author */}
+                <div className="flex items-center gap-3 border-t border-slate-800 pt-4">
+                  <img src={t.img} alt={t.name} className="h-10 w-10 rounded-full object-cover ring-2 ring-slate-700" />
+                  <div>
+                    <p className="text-sm font-semibold text-white">{t.name}</p>
+                    <p className="text-xs text-slate-500">{t.role} · {t.company}</p>
+                  </div>
+                </div>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Partners Section */}
-      <section className="py-12 px-4">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-center text-sm text-slate-500 mb-8">Trusted by leading companies</p>
-          <div className="flex flex-wrap justify-center items-center gap-8 opacity-50">
-            {partners.map((partner) => (
-              <motion.span
-                key={partner}
-                className="text-lg text-slate-400 font-medium"
-                whileHover={{ opacity: 1, scale: 1.05 }}
-                transition={{ duration: 0.2 }}
-              >
-                {partner}
-              </motion.span>
-            ))}
-          </div>
+      {/* ═══════════════════ FAQ ═══════════════════ */}
+      <section id="faq" className="relative px-4 py-24">
+        <div className="mx-auto max-w-3xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} className="mb-12 text-center"
+          >
+            <SectionPill text="FAQ" />
+            <div className="mt-5">
+              <SectionHeading white="Frequently asked" gradient="questions" />
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }} whileInView={{ opacity: 1 }}
+            viewport={{ once: true }} transition={{ duration: 0.5 }}
+            className="rounded-2xl border border-slate-800 bg-slate-900/60 px-6 backdrop-blur"
+          >
+            {faqs.map(f => <FaqItem key={f.q} q={f.q} a={f.a} />)}
+          </motion.div>
         </div>
       </section>
 
-      {/* Pricing Section - Coming Soon */}
-      <section className="py-20 px-4 relative">
-        <div className="max-w-7xl mx-auto">
+      {/* ═══════════════════ FINAL CTA ═══════════════════ */}
+      <section className="relative px-4 py-24">
+        <div className="mx-auto max-w-4xl">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
+            initial={{ opacity: 0, scale: 0.96 }} whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }} transition={{ duration: 0.5 }}
+            className="relative overflow-hidden rounded-3xl border border-indigo-500/20 bg-gradient-to-br from-indigo-950/80 via-slate-900 to-purple-950/80 px-8 py-16 text-center md:px-16"
           >
-            <div className="inline-flex items-center space-x-2 bg-indigo-500/20 border border-indigo-500/30 rounded-full px-4 py-2 mb-4">
-              <FiZap className="w-4 h-4 text-indigo-400" />
-              <span className="text-sm text-indigo-300 font-medium">Coming Soon</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              <span className="bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">
-                Simple, transparent
-              </span>
-              <br />
+            {/* Corner glows */}
+            <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-indigo-600/15 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-purple-600/15 blur-3xl" />
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+            >
+              <SectionPill icon={FiZap} text="Get started today — it's free" />
+            </motion.div>
+
+            <motion.h2
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 }}
+              className="mx-auto mt-6 max-w-2xl text-4xl font-extrabold leading-tight tracking-tight text-white md:text-5xl"
+            >
+              Stop refreshing job boards.{' '}
               <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                pricing plans
+                Let AI do it for you.
               </span>
-            </h2>
-            <p className="text-xl text-slate-400 max-w-2xl mx-auto">
-              Choose the perfect plan for your job search journey
-            </p>
-          </motion.div>
+            </motion.h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-            {/* Coming Soon Overlay */}
-            <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm rounded-3xl flex items-center justify-center z-10">
-              <motion.div 
-                className="text-center"
-                initial={{ scale: 0.9, opacity: 0 }}
-                whileInView={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.5 }}
-              >
-                <div className="w-24 h-24 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <FiZap className="w-12 h-12 text-white" />
-                </div>
-                <h3 className="text-4xl font-bold text-white mb-2">Coming Soon!</h3>
-                <p className="text-xl text-slate-400 mb-8">We're working on something amazing</p>
-                <div className="flex items-center justify-center space-x-2 text-sm text-slate-500">
-                  <FiHeart className="text-red-400" />
-                  <span>Stay tuned for updates</span>
-                  <FiHeart className="text-red-400" />
-                </div>
-              </motion.div>
-            </div>
+            <motion.p
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35 }}
+              className="mx-auto mt-5 max-w-xl text-slate-400"
+            >
+              Sign up in 30 seconds. Add your resume. PathWeaver handles everything else.
+            </motion.p>
 
-            {/* Pricing Cards (Blurred) */}
-            {pricingPlans.map((plan, index) => (
-              <motion.div
-                key={plan.name}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="relative group"
-              >
-                {plan.popular && (
-                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 z-10">
-                    <span className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs font-semibold px-3 py-1 rounded-full">
-                      Most Popular
-                    </span>
-                  </div>
-                )}
-                
-                <div className={`bg-slate-900/50 backdrop-blur border border-slate-800 rounded-2xl p-8 h-full group-hover:border-slate-700 transition-all ${plan.popular ? 'ring-2 ring-indigo-500/50' : ''}`}>
-                  <div className={`w-12 h-12 bg-gradient-to-r ${plan.gradient} rounded-xl flex items-center justify-center mb-6`}>
-                    <FiCode className="w-6 h-6 text-white" />
-                  </div>
-                  
-                  <h3 className="text-2xl font-bold text-white mb-2">{plan.name}</h3>
-                  <p className="text-sm text-slate-500 mb-4">{plan.description}</p>
-                  
-                  <div className="flex items-end mb-6">
-                    <span className="text-4xl font-bold text-white">{plan.price}</span>
-                    <span className="text-sm text-slate-500 ml-1">{plan.period}</span>
-                  </div>
-                  
-                  <ul className="space-y-3 mb-8">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-center space-x-2 text-sm text-slate-400">
-                        <FiCheckCircle className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  
-                  <button 
-                    disabled
-                    className="w-full py-3 bg-slate-800 text-slate-400 rounded-xl font-medium cursor-not-allowed"
-                  >
-                    Coming Soon
-                  </button>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
+            <motion.div
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.45 }}
+              className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
+            >
+              <GradientBtn to="/register" className="px-8 py-4 text-base">
+                Create free account <FiArrowRight size={16} />
+              </GradientBtn>
+              <OutlineBtn to="/login" className="px-8 py-4 text-base">
+                Sign in
+              </OutlineBtn>
+            </motion.div>
 
-      {/* CTA Section */}
-      <section className="py-20 px-4 relative">
-        <div className="max-w-5xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="relative"
-          >
-            {/* Gradient Background */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-3xl opacity-30 blur-2xl" />
-            
-            {/* Content */}
-            <div className="relative bg-slate-900/90 backdrop-blur border border-slate-800 rounded-3xl p-12 md:p-16 text-center overflow-hidden">
-              {/* Decorative Elements */}
-              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-3xl" />
-              <div className="absolute bottom-0 left-0 w-64 h-64 bg-gradient-to-tr from-blue-500/10 to-indigo-500/10 rounded-full blur-3xl" />
-
-              <motion.h2 
-                className="text-4xl md:text-5xl font-bold mb-6"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <span className="bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">
-                  Ready to transform your
-                </span>
-                <br />
-                <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                  job search?
-                </span>
-              </motion.h2>
-
-              <motion.p 
-                className="text-xl text-slate-400 mb-10 max-w-2xl mx-auto"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-              >
-                Join thousands of professionals who are landing their dream jobs with AI-powered precision
-              </motion.p>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="flex flex-col sm:flex-row gap-4 justify-center"
-              >
-                <Link
-                  to="/register"
-                  className="group relative"
-                >
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl opacity-70 group-hover:opacity-100 blur-lg transition duration-300" />
-                  <div className="relative px-8 py-4 bg-slate-900 rounded-xl text-white font-semibold flex items-center space-x-2 text-lg">
-                    <span>Start Your Free Trial</span>
-                    <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </Link>
-
-                <Link
-                  to="/contact"
-                  className="px-8 py-4 bg-slate-800/50 backdrop-blur border border-slate-700 rounded-xl text-white font-semibold hover:bg-slate-800 transition-colors"
-                >
-                  Talk to Sales
-                </Link>
-              </motion.div>
-
-              {/* Guarantee */}
-              <motion.p 
-                className="text-sm text-slate-500 mt-8"
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                No credit card required • 14-day free trial • Cancel anytime
-              </motion.p>
-            </div>
+            <motion.p
+              initial={{ opacity: 0 }} whileInView={{ opacity: 1 }}
+              transition={{ delay: 0.55 }}
+              className="mt-6 text-xs text-slate-600"
+            >
+              No credit card · Free Gemini API tier works · Cancel anytime
+            </motion.p>
           </motion.div>
         </div>
       </section>
 
-      {/* Footer with Contact Info - Moved to the very bottom */}
-      <footer className="border-t border-slate-800 pt-16 pb-8 px-4 mt-20">
-        <div className="max-w-7xl mx-auto">
-          {/* Main Footer Content */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-12 mb-12">
-            {/* Company Info */}
-            <div className="col-span-1 lg:col-span-1">
-              <div className="flex items-center space-x-3 mb-4">
-                <div className="w-10 h-10 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">P</span>
+      {/* ═══════════════════ FOOTER ═══════════════════ */}
+      <footer className="relative border-t border-slate-800/60 px-4 pt-16 pb-8">
+        <div className="mx-auto max-w-6xl">
+
+          {/* Top grid */}
+          <div className="mb-14 grid grid-cols-2 gap-10 md:grid-cols-4">
+
+            {/* Brand col */}
+            <div className="col-span-2 md:col-span-1">
+              <Link to="/" className="mb-4 flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 font-bold text-white text-base shadow-lg shadow-indigo-500/20">
+                  P
                 </div>
-                <span className="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-base font-bold text-transparent">
                   PathWeaver
                 </span>
-              </div>
-              <p className="text-sm text-slate-500 mb-6">
-                AI-powered job discovery platform helping professionals land their dream jobs faster with intelligent matching and resume optimization.
+              </Link>
+              <p className="mb-5 text-sm text-slate-500 leading-relaxed">
+                AI-powered job discovery. Scrape, score, build, and send — all on autopilot.
               </p>
-              
-              {/* Creator Credit */}
-              <div className="bg-slate-900/50 backdrop-blur border border-slate-800 rounded-xl p-4">
-                <p className="text-xs text-slate-500 mb-2">Created with</p>
-                <div className="flex items-center space-x-2">
-                  <FiHeart className="text-red-400" />
-                  <span className="text-sm text-white">by Uzair Waseem</span>
-                </div>
+              {/* Social icons */}
+              <div className="flex gap-3">
+                {socialLinks.map(s => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={s.label}
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 transition hover:border-slate-700 ${s.color}`}
+                  >
+                    <s.icon size={16} />
+                  </a>
+                ))}
               </div>
             </div>
 
-            {/* Quick Links */}
+            {/* Product */}
             <div>
-              <h4 className="text-sm font-semibold text-white mb-4">Quick Links</h4>
-              <ul className="space-y-2">
-                {['About', 'Features', 'Testimonials', 'Contact'].map((item) => (
-                  <li key={item}>
-                    <Link to="#" className="text-sm text-slate-500 hover:text-slate-300 transition-colors">
-                      {item}
-                    </Link>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">Product</p>
+              <ul className="space-y-2.5">
+                {['Features', 'How it works', 'Dashboard', 'Templates', 'FAQ'].map(l => (
+                  <li key={l}>
+                    <a href={`#${l.toLowerCase().replace(/ /g, '-')}`}
+                      className="text-sm text-slate-500 transition hover:text-slate-300">
+                      {l}
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -899,85 +806,119 @@ const LandingPage = () => {
 
             {/* Legal */}
             <div>
-              <h4 className="text-sm font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2">
-                {['Privacy Policy', 'Terms of Service', 'Cookie Policy', 'GDPR'].map((item) => (
-                  <li key={item}>
-                    <Link to="#" className="text-sm text-slate-500 hover:text-slate-300 transition-colors">
-                      {item}
-                    </Link>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">Legal</p>
+              <ul className="space-y-2.5">
+                {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map(l => (
+                  <li key={l}>
+                    <a href="#" className="text-sm text-slate-500 transition hover:text-slate-300">{l}</a>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Contact Info */}
+            {/* Builder card */}
             <div>
-              <h4 className="text-sm font-semibold text-white mb-4">Contact Creator</h4>
-              <div className="space-y-4">
-                {/* Social Links */}
-                <div className="flex flex-wrap gap-3">
-                  {socialLinks.map((link) => (
-                    <motion.a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`w-10 h-10 bg-slate-900/50 border border-slate-800 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all ${link.color}`}
-                      whileHover={{ scale: 1.1, y: -2 }}
-                      whileTap={{ scale: 0.95 }}
-                      title={link.label}
-                    >
-                      <link.icon className="w-5 h-5" />
-                    </motion.a>
-                  ))}
+              <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">Built by</p>
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+                {/* Avatar */}
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 font-bold text-white text-base flex-shrink-0">
+                    U
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">Uzair Waseem</p>
+                    <p className="text-xs text-slate-500">Full-stack Developer</p>
+                  </div>
                 </div>
 
-                {/* Contact Details */}
-                <div className="space-y-2 pt-2">
-                  <a 
-                    href="mailto:uzairwaseem390@gmail.com"
-                    className="flex items-center space-x-2 text-sm text-slate-500 hover:text-slate-300 transition-colors group"
+                {/* Links */}
+                <div className="space-y-2.5">
+                  <a
+                    href="https://www.linkedin.com/in/uzair-waseem-digital/"
+                    target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 text-sm text-slate-400 transition hover:text-[#0A66C2]"
                   >
-                    <FiMailIcon className="w-4 h-4 group-hover:text-indigo-400" />
-                    <span>uzairwaseem390@gmail.com</span>
+                    <FiLinkedin size={14} className="flex-shrink-0" />
+                    <span className="truncate">linkedin.com/in/uzair-waseem-digital</span>
+                    <FiExternalLink size={10} className="flex-shrink-0 opacity-50" />
                   </a>
-                  <a 
-                    href="tel:+923281525502"
-                    className="flex items-center space-x-2 text-sm text-slate-500 hover:text-slate-300 transition-colors group"
+                  <a
+                    href="https://github.com/Uzair-Waseem-390"
+                    target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 text-sm text-slate-400 transition hover:text-white"
                   >
-                    <FiPhone className="w-4 h-4 group-hover:text-indigo-400" />
-                    <span>+92 328 1525502</span>
+                    <FiGithub size={14} className="flex-shrink-0" />
+                    <span className="truncate">github.com/Uzair-Waseem-390</span>
+                    <FiExternalLink size={10} className="flex-shrink-0 opacity-50" />
                   </a>
-                  <a 
+                  <a
                     href="https://portfolio-five-opal-76.vercel.app/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center space-x-2 text-sm text-slate-500 hover:text-slate-300 transition-colors group"
+                    target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 text-sm text-slate-400 transition hover:text-indigo-400"
                   >
-                    <FiGlobe className="w-4 h-4 group-hover:text-indigo-400" />
-                    <span>Portfolio</span>
+                    <FiGlobe size={14} className="flex-shrink-0" />
+                    <span className="truncate">Portfolio</span>
+                    <FiExternalLink size={10} className="flex-shrink-0 opacity-50" />
                   </a>
+                </div>
+
+                {/* Made with love */}
+                <div className="mt-4 flex items-center gap-1.5 border-t border-slate-800 pt-4">
+                  <FiHeart size={12} className="text-red-400" />
+                  <span className="text-xs text-slate-500">Made with passion in Pakistan</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Bottom Bar */}
-          <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-slate-800">
-            <p className="text-sm text-slate-500 mb-4 md:mb-0">
-              © 2024 PathWeaver. All rights reserved. | Created by Uzair Waseem
+          {/* Bottom bar */}
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-800/60 pt-8 md:flex-row">
+            <p className="text-sm text-slate-600">
+              © {new Date().getFullYear()} PathWeaver · Built by Uzair Waseem · All rights reserved
             </p>
-            <div className="flex items-center space-x-4">
-              <span className="text-xs text-slate-600">v2.0.0</span>
-              <span className="text-xs text-slate-600">|</span>
-              <span className="text-xs text-slate-600 flex items-center">
-                <FiCode className="mr-1" /> Enterprise AI
+            <div className="flex items-center gap-3">
+              <span className="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs text-slate-500">
+                v2.0.0
+              </span>
+              <span className="flex items-center gap-1.5 text-xs text-slate-600">
+                <FiCode size={11} /> Enterprise AI
               </span>
             </div>
           </div>
         </div>
       </footer>
+
+      {/* ═══════════════════ VIDEO MODAL ═══════════════════ */}
+      <AnimatePresence>
+        {videoOpen && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+            onClick={() => setVideoOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 22 }}
+              className="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-500/10 mx-auto">
+                <FiPlay size={28} className="text-indigo-400" />
+              </div>
+              <h3 className="mb-2 text-xl font-bold text-white">Demo coming soon</h3>
+              <p className="mb-6 text-slate-400 text-sm">
+                The walkthrough video is in production. Try the live app in the meantime!
+              </p>
+              <div className="flex gap-3 justify-center">
+                <GradientBtn to="/register">Create free account</GradientBtn>
+                <OutlineBtn to="#" onClick={() => setVideoOpen(false)}>Close</OutlineBtn>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
